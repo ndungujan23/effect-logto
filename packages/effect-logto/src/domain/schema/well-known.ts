@@ -3,6 +3,11 @@
  */
 import * as Schema from 'effect/Schema'
 
+export type GetEndpointResponse = { readonly user: string } & { readonly [x: string]: Schema.Json }
+export const GetEndpointResponse = Schema.StructWithRest(Schema.Struct({ user: Schema.String.annotate({ format: 'url' }) }), [
+	Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' })),
+])
+
 export type GetSignInExperienceConfigParams = { readonly organizationId?: string; readonly appId?: string }
 export const GetSignInExperienceConfigParams = Schema.Struct({
 	organizationId: Schema.optionalKey(Schema.String),
@@ -211,6 +216,8 @@ export type GetSignInExperienceConfigResponse = {
 			| 'PromptAtSignInAndSignUpMandatory'
 			| 'PromptOnlyAtSignInMandatory'
 		readonly organizationRequiredMfaPolicy?: 'NoPrompt' | 'Mandatory'
+		readonly skipAdditionalBindingSuggestion?: boolean
+		readonly verificationCodeEnrollment?: 'Implicit' | 'Explicit'
 	} & { readonly [x: string]: Schema.Json }
 	readonly adaptiveMfa: { readonly enabled?: boolean } & { readonly [x: string]: Schema.Json }
 	readonly trustedDevice: { readonly enabled?: boolean; readonly durationDays?: number } & { readonly [x: string]: Schema.Json }
@@ -262,11 +269,12 @@ export type GetSignInExperienceConfigResponse = {
 		readonly connectorId: string
 	} & { readonly [x: string]: Schema.Json }
 	readonly captchaConfig?: {
-		readonly type: 'RecaptchaEnterprise' | 'Turnstile' | 'Cap'
+		readonly type: 'RecaptchaEnterprise' | 'Turnstile' | 'Cap' | 'Geetest' | 'FriendlyCaptcha'
 		readonly siteKey: string
 		readonly endpoint?: string
 		readonly domain?: string
 		readonly mode?: 'invisible' | 'checkbox'
+		readonly apiEndpoint?: 'global' | 'eu'
 	} & { readonly [x: string]: Schema.Json }
 	readonly customProfileFields: ReadonlyArray<
 		{
@@ -369,7 +377,7 @@ export type GetSignInExperienceConfigResponse = {
 } & { readonly [x: string]: Schema.Json }
 export const GetSignInExperienceConfigResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
 		),
@@ -662,6 +670,13 @@ export const GetSignInExperienceConfigResponse = Schema.StructWithRest(
 					'PromptOnlyAtSignInMandatory',
 				]),
 				organizationRequiredMfaPolicy: Schema.optionalKey(Schema.Literals(['NoPrompt', 'Mandatory'])),
+				skipAdditionalBindingSuggestion: Schema.optionalKey(Schema.Boolean),
+				verificationCodeEnrollment: Schema.optionalKey(
+					Schema.Literals(['Implicit', 'Explicit']).annotate({
+						description:
+							'Which users count as enrolled in the email and phone verification code MFA factors. `Implicit` (the default when absent): every user with a primary email or phone. `Explicit`: only users who enrolled the factor and have the primary email or phone.',
+					})
+				),
 			}),
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 		),
@@ -780,11 +795,12 @@ export const GetSignInExperienceConfigResponse = Schema.StructWithRest(
 		captchaConfig: Schema.optionalKey(
 			Schema.StructWithRest(
 				Schema.Struct({
-					type: Schema.Literals(['RecaptchaEnterprise', 'Turnstile', 'Cap']),
+					type: Schema.Literals(['RecaptchaEnterprise', 'Turnstile', 'Cap', 'Geetest', 'FriendlyCaptcha']),
 					siteKey: Schema.String,
 					endpoint: Schema.optionalKey(Schema.String),
 					domain: Schema.optionalKey(Schema.String),
 					mode: Schema.optionalKey(Schema.Literals(['invisible', 'checkbox'])),
+					apiEndpoint: Schema.optionalKey(Schema.Literals(['global', 'eu'])),
 				}),
 				[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 			)
@@ -793,7 +809,7 @@ export const GetSignInExperienceConfigResponse = Schema.StructWithRest(
 			Schema.StructWithRest(
 				Schema.Struct({
 					tenantId: Schema.String.check(
-						Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+						Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 					),
 					id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 						Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
@@ -938,7 +954,7 @@ export const GetSignInExperienceConfigResponse = Schema.StructWithRest(
 				Schema.StructWithRest(
 					Schema.Struct({
 						tenantId: Schema.String.check(
-							Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+							Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 						),
 						id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 							Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
@@ -1322,6 +1338,8 @@ export type GetExperienceResponse = {
 			| 'PromptAtSignInAndSignUpMandatory'
 			| 'PromptOnlyAtSignInMandatory'
 		readonly organizationRequiredMfaPolicy?: 'NoPrompt' | 'Mandatory'
+		readonly skipAdditionalBindingSuggestion?: boolean
+		readonly verificationCodeEnrollment?: 'Implicit' | 'Explicit'
 	} & { readonly [x: string]: Schema.Json }
 	readonly adaptiveMfa: { readonly enabled?: boolean } & { readonly [x: string]: Schema.Json }
 	readonly trustedDevice: { readonly enabled?: boolean; readonly durationDays?: number } & { readonly [x: string]: Schema.Json }
@@ -1373,11 +1391,12 @@ export type GetExperienceResponse = {
 		readonly connectorId: string
 	} & { readonly [x: string]: Schema.Json }
 	readonly captchaConfig?: {
-		readonly type: 'RecaptchaEnterprise' | 'Turnstile' | 'Cap'
+		readonly type: 'RecaptchaEnterprise' | 'Turnstile' | 'Cap' | 'Geetest' | 'FriendlyCaptcha'
 		readonly siteKey: string
 		readonly endpoint?: string
 		readonly domain?: string
 		readonly mode?: 'invisible' | 'checkbox'
+		readonly apiEndpoint?: 'global' | 'eu'
 	} & { readonly [x: string]: Schema.Json }
 	readonly customProfileFields: ReadonlyArray<
 		{
@@ -1480,7 +1499,7 @@ export type GetExperienceResponse = {
 } & { readonly [x: string]: Schema.Json }
 export const GetExperienceResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
 		),
@@ -1773,6 +1792,13 @@ export const GetExperienceResponse = Schema.StructWithRest(
 					'PromptOnlyAtSignInMandatory',
 				]),
 				organizationRequiredMfaPolicy: Schema.optionalKey(Schema.Literals(['NoPrompt', 'Mandatory'])),
+				skipAdditionalBindingSuggestion: Schema.optionalKey(Schema.Boolean),
+				verificationCodeEnrollment: Schema.optionalKey(
+					Schema.Literals(['Implicit', 'Explicit']).annotate({
+						description:
+							'Which users count as enrolled in the email and phone verification code MFA factors. `Implicit` (the default when absent): every user with a primary email or phone. `Explicit`: only users who enrolled the factor and have the primary email or phone.',
+					})
+				),
 			}),
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 		),
@@ -1891,11 +1917,12 @@ export const GetExperienceResponse = Schema.StructWithRest(
 		captchaConfig: Schema.optionalKey(
 			Schema.StructWithRest(
 				Schema.Struct({
-					type: Schema.Literals(['RecaptchaEnterprise', 'Turnstile', 'Cap']),
+					type: Schema.Literals(['RecaptchaEnterprise', 'Turnstile', 'Cap', 'Geetest', 'FriendlyCaptcha']),
 					siteKey: Schema.String,
 					endpoint: Schema.optionalKey(Schema.String),
 					domain: Schema.optionalKey(Schema.String),
 					mode: Schema.optionalKey(Schema.Literals(['invisible', 'checkbox'])),
+					apiEndpoint: Schema.optionalKey(Schema.Literals(['global', 'eu'])),
 				}),
 				[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 			)
@@ -1904,7 +1931,7 @@ export const GetExperienceResponse = Schema.StructWithRest(
 			Schema.StructWithRest(
 				Schema.Struct({
 					tenantId: Schema.String.check(
-						Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+						Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 					),
 					id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 						Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
@@ -2049,7 +2076,7 @@ export const GetExperienceResponse = Schema.StructWithRest(
 				Schema.StructWithRest(
 					Schema.Struct({
 						tenantId: Schema.String.check(
-							Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+							Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 						),
 						id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 							Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
@@ -2232,15 +2259,17 @@ export type GetAccountCenterResponse = {
 		readonly passkey?: 'Off' | 'ReadOnly' | 'Edit'
 		readonly session?: 'Off' | 'ReadOnly' | 'Edit'
 		readonly trustedDevice?: 'Off' | 'ReadOnly' | 'Edit'
+		readonly personalAccessToken?: 'Off' | 'ReadOnly' | 'Edit'
 	} & { readonly [x: string]: Schema.Json }
 	readonly webauthnRelatedOrigins: ReadonlyArray<string>
 	readonly deleteAccountUrl: string | null
 	readonly customCss: string | null
 	readonly profileFields: ReadonlyArray<{ readonly name: string } & { readonly [x: string]: Schema.Json }> | null
+	readonly maximumAuthenticationAgeInSeconds: number
 } & { readonly [x: string]: Schema.Json }
 export const GetAccountCenterResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
 		),
@@ -2260,6 +2289,7 @@ export const GetAccountCenterResponse = Schema.StructWithRest(
 				passkey: Schema.optionalKey(Schema.Literals(['Off', 'ReadOnly', 'Edit'])),
 				session: Schema.optionalKey(Schema.Literals(['Off', 'ReadOnly', 'Edit'])),
 				trustedDevice: Schema.optionalKey(Schema.Literals(['Off', 'ReadOnly', 'Edit'])),
+				personalAccessToken: Schema.optionalKey(Schema.Literals(['Off', 'ReadOnly', 'Edit'])),
 			}),
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 		),
@@ -2277,6 +2307,7 @@ export const GetAccountCenterResponse = Schema.StructWithRest(
 			),
 			Schema.Null,
 		]),
+		maximumAuthenticationAgeInSeconds: Schema.Number.check(Schema.isFinite().annotate({ expected: 'a finite number' })),
 	}),
 	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 )

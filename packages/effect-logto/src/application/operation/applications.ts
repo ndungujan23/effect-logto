@@ -133,7 +133,7 @@ export interface ApplicationsOperations {
 		options: { readonly config?: Config | undefined } | undefined
 	) => Effect.Effect<WithOptionalResponse<void, Config>, LogtoError>
 	/**
-	 * Get custom domains of the specified application, the application type should be protected app.
+	 * Get custom domains of the specified protected application. Calling this endpoint triggers outbound domain-status synchronization with the remote edge provider, so avoid high-frequency polling.
 	 */
 	readonly listProtectedAppMetadataCustomDomains: <Config extends OperationConfig>(
 		id: string,

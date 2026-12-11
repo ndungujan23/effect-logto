@@ -51,6 +51,7 @@ export type CreatePayload = {
 		| 'urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress'
 		| 'urn:oasis:names:tc:SAML:2.0:nameid-format:transient'
 		| 'urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified'
+	readonly staticAttributes?: { readonly [x: string]: string }
 } & { readonly [x: string]: Schema.Json }
 export const CreatePayload = Schema.StructWithRest(
 	Schema.Struct({
@@ -156,6 +157,15 @@ export const CreatePayload = Schema.StructWithRest(
 			'urn:oasis:names:tc:SAML:2.0:nameid-format:transient',
 			'urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified',
 		]).annotate({ default: 'urn:oasis:names:tc:SAML:2.0:nameid-format:persistent' }),
+		staticAttributes: Schema.optionalKey(
+			Schema.Record(
+				Schema.String,
+				Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' }))
+			).annotate({
+				description:
+					'Fixed SAML attributes added to every assertion, keyed by attribute name. Names may only contain letters, digits, and `_.:/#@-`, and values must be non-empty. After camel-case normalization, names must not conflict with each other or with the user attribute names in the assertion (the mapped names, or `sub`, `email` and `name` when nothing is mapped).',
+			})
+		),
 	}),
 	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 )
@@ -215,12 +225,13 @@ export type CreateResponse = {
 		| 'urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress'
 		| 'urn:oasis:names:tc:SAML:2.0:nameid-format:transient'
 		| 'urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified'
+	readonly staticAttributes: { readonly [x: string]: string }
 } & { readonly [x: string]: Schema.Json }
 export const CreateResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
-			Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+			Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 		),
 		name: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(256).annotate({ expected: 'a string with at most 256 code points' })
@@ -295,6 +306,10 @@ export const CreateResponse = Schema.StructWithRest(
 			'urn:oasis:names:tc:SAML:2.0:nameid-format:transient',
 			'urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified',
 		]),
+		staticAttributes: Schema.Record(
+			Schema.String,
+			Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' }))
+		),
 	}),
 	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 )
@@ -354,12 +369,13 @@ export type GetResponse = {
 		| 'urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress'
 		| 'urn:oasis:names:tc:SAML:2.0:nameid-format:transient'
 		| 'urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified'
+	readonly staticAttributes: { readonly [x: string]: string }
 } & { readonly [x: string]: Schema.Json }
 export const GetResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
-			Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+			Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 		),
 		name: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(256).annotate({ expected: 'a string with at most 256 code points' })
@@ -434,6 +450,10 @@ export const GetResponse = Schema.StructWithRest(
 			'urn:oasis:names:tc:SAML:2.0:nameid-format:transient',
 			'urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified',
 		]),
+		staticAttributes: Schema.Record(
+			Schema.String,
+			Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' }))
+		),
 	}),
 	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 )
@@ -487,6 +507,7 @@ export type UpdatePayload = {
 		| 'urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress'
 		| 'urn:oasis:names:tc:SAML:2.0:nameid-format:transient'
 		| 'urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified'
+	readonly staticAttributes?: { readonly [x: string]: string }
 } & { readonly [x: string]: Schema.Json }
 export const UpdatePayload = Schema.StructWithRest(
 	Schema.Struct({
@@ -597,6 +618,15 @@ export const UpdatePayload = Schema.StructWithRest(
 				'urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified',
 			])
 		),
+		staticAttributes: Schema.optionalKey(
+			Schema.Record(
+				Schema.String,
+				Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' }))
+			).annotate({
+				description:
+					'Fixed SAML attributes added to every assertion, keyed by attribute name. Names may only contain letters, digits, and `_.:/#@-`, and values must be non-empty. After camel-case normalization, names must not conflict with each other or with the user attribute names in the assertion (the mapped names, or `sub`, `email` and `name` when nothing is mapped). PATCH replaces this object.',
+			})
+		),
 	}),
 	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 )
@@ -656,12 +686,13 @@ export type UpdateResponse = {
 		| 'urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress'
 		| 'urn:oasis:names:tc:SAML:2.0:nameid-format:transient'
 		| 'urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified'
+	readonly staticAttributes: { readonly [x: string]: string }
 } & { readonly [x: string]: Schema.Json }
 export const UpdateResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
-			Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+			Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 		),
 		name: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(256).annotate({ expected: 'a string with at most 256 code points' })
@@ -736,6 +767,10 @@ export const UpdateResponse = Schema.StructWithRest(
 			'urn:oasis:names:tc:SAML:2.0:nameid-format:transient',
 			'urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified',
 		]),
+		staticAttributes: Schema.Record(
+			Schema.String,
+			Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' }))
+		),
 	}),
 	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 )

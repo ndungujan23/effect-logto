@@ -123,7 +123,7 @@ export interface ConfigsOperations {
 		options: { readonly payload: UpdateJwtCustomizerPayload; readonly config?: Config | undefined }
 	) => Effect.Effect<WithOptionalResponse<UpdateJwtCustomizerResponse, Config>, LogtoError>
 	/**
-	 * Get all JWT customizers for the tenant.
+	 * Get all JWT customizers for the tenant. Do not hardcode secrets directly in `script`; store sensitive values in `environmentVariables` instead.
 	 */
 	readonly listJwtCustomizers: <Config extends OperationConfig>(
 		options: { readonly config?: Config | undefined } | undefined
@@ -149,7 +149,7 @@ export interface ConfigsOperations {
 		readonly config?: Config | undefined
 	}) => Effect.Effect<WithOptionalResponse<UpsertIdTokenConfigResponse, Config>, LogtoError>
 	/**
-	 * Get all action configurations for the tenant.
+	 * Get all action configurations for the tenant. Do not hardcode secrets directly in `script`; store sensitive values in `environmentVariables` instead.
 	 */
 	readonly listActions: <Config extends OperationConfig>(
 		options: { readonly config?: Config | undefined } | undefined

@@ -7,6 +7,7 @@ import * as HttpClientResponse from 'effect/http/HttpClientResponse'
 
 import type { ExperienceOperations } from '../../../application/operation/experience.ts'
 import {
+	AbortInteractionResponse,
 	CreateAndSendMfaVerificationCodeResponse,
 	CreateAndSendVerificationCodeResponse,
 	CreateEnterpriseSsoVerificationResponse,
@@ -19,6 +20,7 @@ import {
 	CreateWebAuthnAuthenticationVerificationResponse,
 	CreateWebAuthnRegistrationVerificationResponse,
 	GenerateBackupCodesResponse,
+	GetDirectSignInResponse,
 	GetEnabledSsoConnectorsResponse,
 	GetInteractionResponse,
 	InitInteractionResponse,
@@ -70,6 +72,19 @@ export const makeExperience = ({
 		HttpClientRequest.post('/api/experience/submit').pipe(
 			withResponse(options?.config)(
 				HttpClientResponse.matchStatus({ '2xx': decodeSuccess(SubmitInteractionResponse), orElse: unexpectedStatus })
+			)
+		),
+	abortInteraction: options =>
+		HttpClientRequest.post('/api/experience/abort').pipe(
+			HttpClientRequest.bodyJsonUnsafe(options.payload),
+			withResponse(options.config)(
+				HttpClientResponse.matchStatus({ '2xx': decodeSuccess(AbortInteractionResponse), orElse: unexpectedStatus })
+			)
+		),
+	getDirectSignIn: options =>
+		HttpClientRequest.get('/api/experience/interaction/direct-sign-in').pipe(
+			withResponse(options?.config)(
+				HttpClientResponse.matchStatus({ '2xx': decodeSuccess(GetDirectSignInResponse), orElse: unexpectedStatus })
 			)
 		),
 	getInteraction: options =>

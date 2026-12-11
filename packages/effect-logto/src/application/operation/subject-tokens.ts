@@ -11,7 +11,7 @@ import type { CreatePayload, CreateResponse } from '../../domain/schema/subject-
  */
 export interface SubjectTokensOperations {
 	/**
-	 * Create a new subject token for the use of impersonating the user.
+	 * Create a new subject token for user impersonation. Arbitrary `context` data supplied here is exposed as `subjectTokenContext` to Custom JWT scripts.
 	 */
 	readonly create: <Config extends OperationConfig>(options: {
 		readonly payload: CreatePayload

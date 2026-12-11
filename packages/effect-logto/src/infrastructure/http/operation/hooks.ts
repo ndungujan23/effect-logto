@@ -7,6 +7,7 @@ import * as HttpClientResponse from 'effect/http/HttpClientResponse'
 
 import type { HooksOperations } from '../../../application/operation/hooks.ts'
 import {
+	CreateRecentLogRedeliverResponse,
 	CreateResponse,
 	GetResponse,
 	ListRecentLogsResponse,
@@ -82,6 +83,20 @@ export const makeHooks = ({
 					}),
 					withResponse(options?.config)(
 						HttpClientResponse.matchStatus({ '2xx': decodeSuccess(ListRecentLogsResponse), orElse: unexpectedStatus })
+					)
+				)
+			)
+		),
+	createRecentLogRedeliver: (id, logId, options) =>
+		__makePathRequest(
+			HttpClientRequest.post,
+			[id, logId],
+			() => '/api/hooks/' + __encodePathParam(id) + '/recent-logs/' + __encodePathParam(logId) + '/redeliver'
+		).pipe(
+			Effect.flatMap(request =>
+				request.pipe(
+					withResponse(options?.config)(
+						HttpClientResponse.matchStatus({ '2xx': decodeSuccess(CreateRecentLogRedeliverResponse), orElse: unexpectedStatus })
 					)
 				)
 			)

@@ -1,5 +1,18 @@
 # effect-logto
 
+## 0.3.0
+
+### Minor Changes
+
+- Sync with the Logto 1.47.0 OpenAPI document (376 operations, up from 363). New operations:
+  - `auditLogs.delete`
+  - `experience.abortInteraction`, `experience.getDirectSignIn`
+  - `hooks.createRecentLogRedeliver`
+  - `myAccount.listPersonalAccessTokens`, `myAccount.createPersonalAccessToken`, `myAccount.updatePersonalAccessTokenName`, `myAccount.deletePersonalAccessToken`
+  - `systems.getLicense`, `systems.installLicense`, `systems.getLicenseUsageStatement`
+  - `wellKnown.getEndpoint`
+- Updated request and response schemas across existing operations to match Logto 1.47.0. No operations were removed.
+
 ## 0.2.0
 
 ### Minor Changes

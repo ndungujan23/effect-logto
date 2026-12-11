@@ -58,13 +58,44 @@ export const SubmitInteractionResponse = Schema.StructWithRest(Schema.Struct({ r
 	Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' })),
 ])
 
+export type AbortInteractionPayload = { readonly reason?: string } & { readonly [x: string]: Schema.Json }
+export const AbortInteractionPayload = Schema.StructWithRest(
+	Schema.Struct({
+		reason: Schema.optionalKey(
+			Schema.String.annotate({
+				description:
+					'Optional human-readable reason, forwarded to the client as the `error_description` parameter. Must be at most 256 characters and may only contain the characters RFC 6749 §4.1.2.1 allows in `error_description`: `%x20-21 / %x23-5B / %x5D-7E`, i.e. printable ASCII except `"` and `\\`.',
+				format: 'regex',
+			})
+				.check(Schema.isMaxCodePoints(256).annotate({ expected: 'a string with at most 256 code points' }))
+				.check(
+					Schema.isPattern(new RegExp('^[ !\\u0023-\\u005B\\u005D-\\u007E]*$', 'u')).annotate({
+						expected: 'a string matching the RegExp ^[ !\\u0023-\\u005B\\u005D-\\u007E]*$',
+					})
+				)
+		),
+	}),
+	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+)
+
+export type AbortInteractionResponse = { readonly redirectTo: string } & { readonly [x: string]: Schema.Json }
+export const AbortInteractionResponse = Schema.StructWithRest(Schema.Struct({ redirectTo: Schema.String }), [
+	Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' })),
+])
+
+export type GetDirectSignInResponse = { readonly directSignIn?: string } & { readonly [x: string]: Schema.Json }
+export const GetDirectSignInResponse = Schema.StructWithRest(Schema.Struct({ directSignIn: Schema.optionalKey(Schema.String) }), [
+	Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' })),
+])
+
 export type GetInteractionResponse = {
 	readonly interactionEvent: 'SignIn' | 'Register' | 'ForgotPassword'
 	readonly userId?: string
 	readonly authenticationContext?: {
 		readonly requestedAcrValues: ReadonlyArray<'urn:logto:acr:1fa' | 'urn:logto:acr:mfa'>
-		readonly selectedAcr?: 'urn:logto:acr:1fa' | 'urn:logto:acr:mfa'
+		readonly reauthenticationRequired?: boolean
 		readonly mode?: 'stepUp'
+		readonly selectedAcr?: 'urn:logto:acr:1fa' | 'urn:logto:acr:mfa'
 		readonly availableMethods: ReadonlyArray<
 			| 'Password'
 			| 'EmailVerificationCode'
@@ -138,6 +169,9 @@ export type GetInteractionResponse = {
 			readonly detail: { readonly [x: string]: Schema.Json }
 		} & { readonly [x: string]: Schema.Json }
 		readonly jitOrganizationIds?: ReadonlyArray<string>
+		readonly jitOrganizationRoles?: ReadonlyArray<
+			{ readonly organizationId: string; readonly organizationRoleIds: ReadonlyArray<string> } & { readonly [x: string]: Schema.Json }
+		>
 		readonly submitted?: boolean
 	} & { readonly [x: string]: Schema.Json }
 	readonly verificationRecords?: ReadonlyArray<
@@ -270,6 +304,11 @@ export type GetInteractionResponse = {
 				readonly identifier: { readonly type: string; readonly value: string } & { readonly [x: string]: Schema.Json }
 				readonly oneTimeTokenContext?: {
 					readonly jitOrganizationIds?: ReadonlyArray<string>
+					readonly jitOrganizationRoles?: ReadonlyArray<
+						{ readonly organizationId: string; readonly organizationRoleIds: ReadonlyArray<string> } & {
+							readonly [x: string]: Schema.Json
+						}
+					>
 					readonly interactionEvent?: 'SignIn' | 'Register' | 'ForgotPassword'
 				} & { readonly [x: string]: Schema.Json }
 		  } & { readonly [x: string]: Schema.Json })
@@ -304,8 +343,9 @@ export const GetInteractionResponse = Schema.StructWithRest(
 			Schema.StructWithRest(
 				Schema.Struct({
 					requestedAcrValues: Schema.Array(Schema.Literals(['urn:logto:acr:1fa', 'urn:logto:acr:mfa'])),
-					selectedAcr: Schema.optionalKey(Schema.Literals(['urn:logto:acr:1fa', 'urn:logto:acr:mfa'])),
+					reauthenticationRequired: Schema.optionalKey(Schema.Boolean),
 					mode: Schema.optionalKey(Schema.Literal('stepUp')),
+					selectedAcr: Schema.optionalKey(Schema.Literals(['urn:logto:acr:1fa', 'urn:logto:acr:mfa'])),
 					availableMethods: Schema.Array(
 						Schema.Literals([
 							'Password',
@@ -463,6 +503,14 @@ export const GetInteractionResponse = Schema.StructWithRest(
 					)
 				),
 				jitOrganizationIds: Schema.optionalKey(Schema.Array(Schema.String)),
+				jitOrganizationRoles: Schema.optionalKey(
+					Schema.Array(
+						Schema.StructWithRest(
+							Schema.Struct({ organizationId: Schema.String, organizationRoleIds: Schema.Array(Schema.String) }),
+							[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+						)
+					)
+				),
 				submitted: Schema.optionalKey(Schema.Boolean),
 			}),
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
@@ -687,6 +735,17 @@ export const GetInteractionResponse = Schema.StructWithRest(
 									Schema.StructWithRest(
 										Schema.Struct({
 											jitOrganizationIds: Schema.optionalKey(Schema.Array(Schema.String)),
+											jitOrganizationRoles: Schema.optionalKey(
+												Schema.Array(
+													Schema.StructWithRest(
+														Schema.Struct({
+															organizationId: Schema.String,
+															organizationRoleIds: Schema.Array(Schema.String),
+														}),
+														[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+													)
+												)
+											),
 											interactionEvent: Schema.optionalKey(Schema.Literals(['SignIn', 'Register', 'ForgotPassword'])),
 										}),
 										[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
@@ -749,22 +808,34 @@ export const GetInteractionResponse = Schema.StructWithRest(
 	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 )
 
-export type CreatePasswordVerificationPayload = {
-	readonly identifier: { readonly type: 'username' | 'email' | 'phone'; readonly value: string } & { readonly [x: string]: Schema.Json }
-	readonly password: string
-} & { readonly [x: string]: Schema.Json }
-export const CreatePasswordVerificationPayload = Schema.StructWithRest(
-	Schema.Struct({
-		identifier: Schema.StructWithRest(Schema.Struct({ type: Schema.Literals(['username', 'email', 'phone']), value: Schema.String }), [
-			Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' })),
-		]).annotate({
-			description: 'The unique identifier of the user that will be used to identify the user along with the provided password.',
-		}),
-		password: Schema.String.annotate({ description: 'The user password.' }).check(
-			Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
+export type CreatePasswordVerificationPayload =
+	| ({
+			readonly identifier: { readonly type: 'username' | 'email' | 'phone'; readonly value: string } & {
+				readonly [x: string]: Schema.Json
+			}
+			readonly password: string
+	  } & { readonly [x: string]: Schema.Json })
+	| ({ readonly password: string } & { readonly [x: string]: Schema.Json })
+export const CreatePasswordVerificationPayload = Schema.Union(
+	[
+		Schema.StructWithRest(
+			Schema.Struct({
+				identifier: Schema.StructWithRest(
+					Schema.Struct({ type: Schema.Literals(['username', 'email', 'phone']), value: Schema.String }),
+					[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+				),
+				password: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })),
+			}),
+			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 		),
-	}),
-	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+		Schema.StructWithRest(
+			Schema.Struct({
+				password: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })),
+			}),
+			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+		),
+	],
+	{ mode: 'oneOf' }
 )
 
 export type CreatePasswordVerificationResponse = { readonly verificationId: string } & { readonly [x: string]: Schema.Json }
@@ -778,47 +849,73 @@ export const CreatePasswordVerificationResponse = Schema.StructWithRest(
 	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 )
 
-export type CreateAndSendVerificationCodePayload = {
-	readonly identifier:
-		| ({ readonly type: string; readonly value: string } & { readonly [x: string]: Schema.Json })
-		| ({ readonly type: string; readonly value: string } & { readonly [x: string]: Schema.Json })
-	readonly interactionEvent: 'SignIn' | 'Register' | 'ForgotPassword'
-} & { readonly [x: string]: Schema.Json }
-export const CreateAndSendVerificationCodePayload = Schema.StructWithRest(
-	Schema.Struct({
-		identifier: Schema.Union(
-			[
-				Schema.StructWithRest(
-					Schema.Struct({
-						type: Schema.String.annotate({ format: '"email"' }),
-						value: Schema.String.annotate({ format: 'regex' })
-							.check(Schema.isMaxCodePoints(256).annotate({ expected: 'a string with at most 256 code points' }))
-							.check(
-								Schema.isPattern(new RegExp('^\\S+@\\S+\\.\\S+$', 'u')).annotate({
-									expected: 'a string matching the RegExp ^\\S+@\\S+\\.\\S+$',
-								})
-							),
-					}),
-					[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
-				),
-				Schema.StructWithRest(
-					Schema.Struct({
-						type: Schema.String.annotate({ format: '"phone"' }),
-						value: Schema.String.annotate({ format: 'regex' }).check(
-							Schema.isPattern(new RegExp('^\\d+$', 'u')).annotate({ expected: 'a string matching the RegExp ^\\d+$' })
+export type CreateAndSendVerificationCodePayload =
+	| ({
+			readonly identifier:
+				| ({ readonly type: string; readonly value: string } & { readonly [x: string]: Schema.Json })
+				| ({ readonly type: string; readonly value: string } & { readonly [x: string]: Schema.Json })
+			readonly interactionEvent: 'SignIn' | 'Register' | 'ForgotPassword'
+	  } & { readonly [x: string]: Schema.Json })
+	| ({
+			readonly identifier: { readonly type: 'email' | 'phone' } & { readonly [x: string]: Schema.Json }
+			readonly interactionEvent: string
+			readonly templateType?: string
+	  } & { readonly [x: string]: Schema.Json })
+export const CreateAndSendVerificationCodePayload = Schema.Union(
+	[
+		Schema.StructWithRest(
+			Schema.Struct({
+				identifier: Schema.Union(
+					[
+						Schema.StructWithRest(
+							Schema.Struct({
+								type: Schema.String.annotate({ format: '"email"' }),
+								value: Schema.String.annotate({ format: 'regex' })
+									.check(Schema.isMaxCodePoints(256).annotate({ expected: 'a string with at most 256 code points' }))
+									.check(
+										Schema.isPattern(
+											new RegExp(
+												'^[^\\s\\p{Cc}"(),:;<>@[\\\\\\]]+@[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+(?:\\.[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+)+$',
+												'u'
+											)
+										).annotate({
+											expected:
+												'a string matching the RegExp ^[^\\s\\p{Cc}"(),:;<>@[\\\\\\]]+@[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+(?:\\.[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+)+$',
+										})
+									),
+							}),
+							[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 						),
-					}),
-					[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+						Schema.StructWithRest(
+							Schema.Struct({
+								type: Schema.String.annotate({ format: '"phone"' }),
+								value: Schema.String.annotate({ format: 'regex' }).check(
+									Schema.isPattern(new RegExp('^\\d+$', 'u')).annotate({
+										expected: 'a string matching the RegExp ^\\d+$',
+									})
+								),
+							}),
+							[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+						),
+					],
+					{ mode: 'oneOf' }
 				),
-			],
-			{ mode: 'oneOf' }
-		).annotate({ description: 'The identifier (email address or phone number) to send the verification code to.' }),
-		interactionEvent: Schema.Literals(['SignIn', 'Register', 'ForgotPassword']).annotate({
-			description:
-				'The interaction event for which the verification code will be used. Supported values are `SignIn`, `Register`, and `ForgotPassword`. This determines the template for the verification code.',
-		}),
-	}),
-	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+				interactionEvent: Schema.Literals(['SignIn', 'Register', 'ForgotPassword']),
+			}),
+			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+		),
+		Schema.StructWithRest(
+			Schema.Struct({
+				identifier: Schema.StructWithRest(Schema.Struct({ type: Schema.Literals(['email', 'phone']) }), [
+					Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' })),
+				]),
+				interactionEvent: Schema.String.annotate({ format: '"SignIn"' }),
+				templateType: Schema.optionalKey(Schema.String.annotate({ format: '"BindMfa"' })),
+			}),
+			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+		),
+	],
+	{ mode: 'oneOf' }
 )
 
 export type CreateAndSendVerificationCodeResponse = { readonly verificationId: string } & { readonly [x: string]: Schema.Json }
@@ -833,6 +930,7 @@ export type VerifyVerificationCodeVerificationPayload = {
 	readonly identifier:
 		| ({ readonly type: string; readonly value: string } & { readonly [x: string]: Schema.Json })
 		| ({ readonly type: string; readonly value: string } & { readonly [x: string]: Schema.Json })
+		| ({ readonly type: 'email' | 'phone' } & { readonly [x: string]: Schema.Json })
 	readonly verificationId: string
 	readonly code: string
 } & { readonly [x: string]: Schema.Json }
@@ -840,33 +938,49 @@ export const VerifyVerificationCodeVerificationPayload = Schema.StructWithRest(
 	Schema.Struct({
 		identifier: Schema.Union(
 			[
-				Schema.StructWithRest(
-					Schema.Struct({
-						type: Schema.String.annotate({ format: '"email"' }),
-						value: Schema.String.annotate({ format: 'regex' })
-							.check(Schema.isMaxCodePoints(256).annotate({ expected: 'a string with at most 256 code points' }))
-							.check(
-								Schema.isPattern(new RegExp('^\\S+@\\S+\\.\\S+$', 'u')).annotate({
-									expected: 'a string matching the RegExp ^\\S+@\\S+\\.\\S+$',
-								})
-							),
-					}),
-					[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
-				),
-				Schema.StructWithRest(
-					Schema.Struct({
-						type: Schema.String.annotate({ format: '"phone"' }),
-						value: Schema.String.annotate({ format: 'regex' }).check(
-							Schema.isPattern(new RegExp('^\\d+$', 'u')).annotate({ expected: 'a string matching the RegExp ^\\d+$' })
+				Schema.Union(
+					[
+						Schema.StructWithRest(
+							Schema.Struct({
+								type: Schema.String.annotate({ format: '"email"' }),
+								value: Schema.String.annotate({ format: 'regex' })
+									.check(Schema.isMaxCodePoints(256).annotate({ expected: 'a string with at most 256 code points' }))
+									.check(
+										Schema.isPattern(
+											new RegExp(
+												'^[^\\s\\p{Cc}"(),:;<>@[\\\\\\]]+@[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+(?:\\.[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+)+$',
+												'u'
+											)
+										).annotate({
+											expected:
+												'a string matching the RegExp ^[^\\s\\p{Cc}"(),:;<>@[\\\\\\]]+@[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+(?:\\.[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+)+$',
+										})
+									),
+							}),
+							[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 						),
-					}),
-					[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+						Schema.StructWithRest(
+							Schema.Struct({
+								type: Schema.String.annotate({ format: '"phone"' }),
+								value: Schema.String.annotate({ format: 'regex' }).check(
+									Schema.isPattern(new RegExp('^\\d+$', 'u')).annotate({
+										expected: 'a string matching the RegExp ^\\d+$',
+									})
+								),
+							}),
+							[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+						),
+					],
+					{ mode: 'oneOf' }
 				),
+				Schema.StructWithRest(Schema.Struct({ type: Schema.Literals(['email', 'phone']) }), [
+					Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' })),
+				]),
 			],
 			{ mode: 'oneOf' }
 		).annotate({
 			description:
-				'The identifier (email address or phone number) to verify the code against. Must match the identifier used to send the verification code.',
+				'The identifier (email address or phone number) to verify the code against. Must match the identifier used to send the verification code. For a code sent to the subject the interaction carries, only the `type` is given.',
 		}),
 		verificationId: Schema.String.annotate({ description: 'The verification ID of the CodeVerification record.' }),
 		code: Schema.String.annotate({ description: 'The verification code to be verified.' }),
@@ -1608,8 +1722,14 @@ export const VerifyOneTimeTokenVerificationPayload = Schema.StructWithRest(
 			Schema.Struct({
 				type: Schema.String.annotate({ format: '"email"' }),
 				value: Schema.String.annotate({ format: 'regex' }).check(
-					Schema.isPattern(new RegExp('^\\S+@\\S+\\.\\S+$', 'u')).annotate({
-						expected: 'a string matching the RegExp ^\\S+@\\S+\\.\\S+$',
+					Schema.isPattern(
+						new RegExp(
+							'^[^\\s\\p{Cc}"(),:;<>@[\\\\\\]]+@[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+(?:\\.[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+)+$',
+							'u'
+						)
+					).annotate({
+						expected:
+							'a string matching the RegExp ^[^\\s\\p{Cc}"(),:;<>@[\\\\\\]]+@[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+(?:\\.[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+)+$',
 					})
 				),
 			}),
@@ -1750,11 +1870,32 @@ export const BindMfaVerificationPayload = Schema.StructWithRest(
 export type GetEnabledSsoConnectorsParams = { readonly email: string }
 export const GetEnabledSsoConnectorsParams = Schema.Struct({ email: Schema.String.annotate({ format: 'email' }) })
 
-export type GetEnabledSsoConnectorsResponse = { readonly connectorIds: ReadonlyArray<string> } & { readonly [x: string]: Schema.Json }
+export type GetEnabledSsoConnectorsResponse = {
+	readonly connectorIds: ReadonlyArray<string>
+	readonly connectors: ReadonlyArray<
+		{ readonly id: string; readonly connectorName: string; readonly logo: string; readonly darkLogo?: string } & {
+			readonly [x: string]: Schema.Json
+		}
+	>
+} & { readonly [x: string]: Schema.Json }
 export const GetEnabledSsoConnectorsResponse = Schema.StructWithRest(
 	Schema.Struct({
 		connectorIds: Schema.Array(Schema.String).annotate({
 			description: 'The list of enabled SSO connectorIds. Returns an empty array if no enabled SSO connectors are found.',
+		}),
+		connectors: Schema.Array(
+			Schema.StructWithRest(
+				Schema.Struct({
+					id: Schema.String.annotate({ description: 'The unique identifier of the SSO connector.' }),
+					connectorName: Schema.String.annotate({ description: 'The display name of the SSO connector.' }),
+					logo: Schema.String.annotate({ description: 'The light mode logo of the SSO connector.' }),
+					darkLogo: Schema.optionalKey(Schema.String.annotate({ description: 'The dark mode logo of the SSO connector.' })),
+				}),
+				[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+			)
+		).annotate({
+			description:
+				'The enabled SSO connectors that match the email domain, including their display branding. Returns an empty array if no enabled SSO connectors are found.',
 		}),
 	}),
 	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]

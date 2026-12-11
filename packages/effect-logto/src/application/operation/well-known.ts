@@ -6,6 +6,7 @@ import type * as Effect from 'effect/Effect'
 import type { LogtoError, OperationConfig, WithOptionalResponse } from '../config.ts'
 import type {
 	GetAccountCenterResponse,
+	GetEndpointResponse,
 	GetExperienceParams,
 	GetExperienceResponse,
 	GetSignInExperienceConfigParams,
@@ -18,6 +19,10 @@ import type {
  * Logto `Well-known` endpoints.
  */
 export interface WellKnownOperations {
+	readonly getEndpoint: <Config extends OperationConfig>(
+		tenantId: string,
+		options: { readonly config?: Config | undefined } | undefined
+	) => Effect.Effect<WithOptionalResponse<GetEndpointResponse, Config>, LogtoError>
 	/**
 	 * Get the full sign-in experience configuration.
 	 */

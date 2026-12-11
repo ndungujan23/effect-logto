@@ -8,6 +8,9 @@ export type ListParams = {
 	readonly applicationId?: string
 	readonly logKey?: string
 	readonly enableCap?: string
+	readonly pagination?: string
+	readonly cursor?: string
+	readonly limit?: string
 	readonly start_time?: string
 	readonly end_time?: string
 	readonly page?: number
@@ -18,6 +21,11 @@ export const ListParams = Schema.Struct({
 	applicationId: Schema.optionalKey(Schema.String),
 	logKey: Schema.optionalKey(Schema.String),
 	enableCap: Schema.optionalKey(Schema.String),
+	pagination: Schema.optionalKey(Schema.String.annotate({ format: '"cursor"' })),
+	cursor: Schema.optionalKey(
+		Schema.String.check(Schema.isMaxCodePoints(512).annotate({ expected: 'a string with at most 512 code points' }))
+	),
+	limit: Schema.optionalKey(Schema.String),
 	start_time: Schema.optionalKey(Schema.String),
 	end_time: Schema.optionalKey(Schema.String),
 	page: Schema.optionalKey(
@@ -63,6 +71,9 @@ export type ListResponse = ReadonlyArray<
 			readonly cimdClientId?: string
 			readonly sessionId?: string
 			readonly params?: { readonly [x: string]: Schema.Json }
+			readonly attempts?: number
+			readonly nextAttemptAt?: number
+			readonly redeliveredFrom?: string
 		} & { readonly [x: string]: Schema.Json }
 		readonly createdAt: number
 	} & { readonly [x: string]: Schema.Json }
@@ -70,7 +81,7 @@ export type ListResponse = ReadonlyArray<
 export const ListResponse = Schema.Array(
 	Schema.StructWithRest(
 		Schema.Struct({
-			tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+			tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 			id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 				Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
 			),
@@ -148,6 +159,22 @@ export const ListResponse = Schema.Array(
 					params: Schema.optionalKey(
 						Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value', examples: [{}] }))
 					),
+					attempts: Schema.optionalKey(
+						Schema.Number.annotate({ description: 'The number of delivery attempts made for this webhook event.' }).check(
+							Schema.isFinite().annotate({ expected: 'a finite number' })
+						)
+					),
+					nextAttemptAt: Schema.optionalKey(
+						Schema.Number.annotate({
+							description:
+								"The scheduled time of the next delivery attempt, in unix milliseconds. Present while a retry or a manual redelivery's first attempt is pending.",
+						}).check(Schema.isFinite().annotate({ expected: 'a finite number' }))
+					),
+					redeliveredFrom: Schema.optionalKey(
+						Schema.String.annotate({
+							description: 'The ID of the failed webhook log entry that this manual redelivery was triggered from.',
+						})
+					),
 				}),
 				[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 			),
@@ -155,6 +182,35 @@ export const ListResponse = Schema.Array(
 		}),
 		[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 	)
+)
+
+export type DeleteParams = { readonly end_time: string; readonly start_time?: string; readonly limit?: string }
+export const DeleteParams = Schema.Struct({
+	end_time: Schema.String,
+	start_time: Schema.optionalKey(Schema.String),
+	limit: Schema.optionalKey(Schema.String),
+})
+
+export type DeleteResponse = {
+	readonly deletedCount: number
+	readonly hasMore: boolean
+	readonly deletedRange?: { readonly oldest: number; readonly newest: number } & { readonly [x: string]: Schema.Json }
+} & { readonly [x: string]: Schema.Json }
+export const DeleteResponse = Schema.StructWithRest(
+	Schema.Struct({
+		deletedCount: Schema.Number.check(Schema.isFinite().annotate({ expected: 'a finite number' })),
+		hasMore: Schema.Boolean,
+		deletedRange: Schema.optionalKey(
+			Schema.StructWithRest(
+				Schema.Struct({
+					oldest: Schema.Number.check(Schema.isFinite().annotate({ expected: 'a finite number' })),
+					newest: Schema.Number.check(Schema.isFinite().annotate({ expected: 'a finite number' })),
+				}),
+				[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+			)
+		),
+	}),
+	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 )
 
 export type GetResponse = {
@@ -184,12 +240,15 @@ export type GetResponse = {
 		readonly cimdClientId?: string
 		readonly sessionId?: string
 		readonly params?: { readonly [x: string]: Schema.Json }
+		readonly attempts?: number
+		readonly nextAttemptAt?: number
+		readonly redeliveredFrom?: string
 	} & { readonly [x: string]: Schema.Json }
 	readonly createdAt: number
 } & { readonly [x: string]: Schema.Json }
 export const GetResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
 		),
@@ -259,6 +318,22 @@ export const GetResponse = Schema.StructWithRest(
 				cimdClientId: Schema.optionalKey(Schema.String),
 				sessionId: Schema.optionalKey(Schema.String),
 				params: Schema.optionalKey(Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value', examples: [{}] }))),
+				attempts: Schema.optionalKey(
+					Schema.Number.annotate({ description: 'The number of delivery attempts made for this webhook event.' }).check(
+						Schema.isFinite().annotate({ expected: 'a finite number' })
+					)
+				),
+				nextAttemptAt: Schema.optionalKey(
+					Schema.Number.annotate({
+						description:
+							"The scheduled time of the next delivery attempt, in unix milliseconds. Present while a retry or a manual redelivery's first attempt is pending.",
+					}).check(Schema.isFinite().annotate({ expected: 'a finite number' }))
+				),
+				redeliveredFrom: Schema.optionalKey(
+					Schema.String.annotate({
+						description: 'The ID of the failed webhook log entry that this manual redelivery was triggered from.',
+					})
+				),
 			}),
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 		),

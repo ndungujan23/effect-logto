@@ -143,9 +143,11 @@ export const makeUsers = ({
 			HttpClientRequest.setUrlParams({
 				page: options?.params?.['page'] as any,
 				page_size: options?.params?.['page_size'] as any,
+				includePasswordHash: options?.params?.['includePasswordHash'] as any,
 				identityType: options?.params?.['identityType'] as any,
 				identityProvider: options?.params?.['identityProvider'] as any,
 				identityId: options?.params?.['identityId'] as any,
+				customData: options?.params?.['customData'] as any,
 			}),
 			HttpClientRequest.appendUrlParams(searchParams(options?.params?.['search_params'])),
 			withResponse(options?.config)(HttpClientResponse.matchStatus({ '2xx': decodeSuccess(ListResponse), orElse: unexpectedStatus }))
@@ -352,6 +354,7 @@ export const makeUsers = ({
 		__makePathRequest(HttpClientRequest.get, [userId], () => '/api/users/' + __encodePathParam(userId) + '/mfa-verifications').pipe(
 			Effect.flatMap(request =>
 				request.pipe(
+					HttpClientRequest.setUrlParams({ includeWebAuthnCredentials: options?.params?.['includeWebAuthnCredentials'] as any }),
 					withResponse(options?.config)(
 						HttpClientResponse.matchStatus({ '2xx': decodeSuccess(ListMfaVerificationsResponse), orElse: unexpectedStatus })
 					)

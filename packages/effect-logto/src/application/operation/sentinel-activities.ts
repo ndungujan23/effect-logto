@@ -11,7 +11,7 @@ import type { DeletePayload } from '../../domain/schema/sentinel-activities.ts'
  */
 export interface SentinelActivitiesOperations {
 	/**
-	 * Remove sentinel activity reports based on the provided target value(identifier).Use this endpoint to unblock users who may be locked out due to too many failed authentication attempts.
+	 * Remove sentinel activity reports based on the provided target value (identifier or user ID). Use this endpoint to unblock users who may be locked out due to too many failed authentication or security verification attempts. Password and email/phone code lockouts are keyed by the identifier (email address, phone number, or username); TOTP, WebAuthn, and backup code lockouts are keyed by user ID.
 	 */
 	readonly delete: <Config extends OperationConfig>(options: {
 		readonly payload: DeletePayload

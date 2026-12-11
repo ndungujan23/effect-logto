@@ -184,6 +184,7 @@ export type GetResponse = {
 	readonly customUiCsp: { readonly scriptSrc?: ReadonlyArray<string>; readonly connectSrc?: ReadonlyArray<string> } & {
 		readonly [x: string]: Schema.Json
 	}
+	readonly crossOriginOpenerPolicy: 'unsafe-none' | 'same-origin-allow-popups' | 'same-origin'
 	readonly passwordPolicy: {
 		readonly length?: { readonly min: number; readonly max: number } & { readonly [x: string]: Schema.Json }
 		readonly characterTypes?: { readonly min: number } & { readonly [x: string]: Schema.Json }
@@ -205,10 +206,13 @@ export type GetResponse = {
 			| 'PromptAtSignInAndSignUpMandatory'
 			| 'PromptOnlyAtSignInMandatory'
 		readonly organizationRequiredMfaPolicy?: 'NoPrompt' | 'Mandatory'
+		readonly skipAdditionalBindingSuggestion?: boolean
+		readonly verificationCodeEnrollment?: 'Implicit' | 'Explicit'
 	} & { readonly [x: string]: Schema.Json }
 	readonly adaptiveMfa: { readonly enabled?: boolean } & { readonly [x: string]: Schema.Json }
 	readonly trustedDevice: { readonly enabled?: boolean; readonly durationDays?: number } & { readonly [x: string]: Schema.Json }
 	readonly singleSignOnEnabled: boolean
+	readonly ssoBrandingBeforeEmailMatch: boolean
 	readonly supportEmail: string | null
 	readonly supportWebsiteUrl: string | null
 	readonly unknownSessionRedirectUrl: string | null
@@ -237,7 +241,7 @@ export type GetResponse = {
 } & { readonly [x: string]: Schema.Json }
 export const GetResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
 		),
@@ -507,6 +511,10 @@ export const GetResponse = Schema.StructWithRest(
 			description:
 				'Cloud only. Additional Content Security Policy source expressions for Custom UI assets. These values are applied to the hosted sign-in page only when Custom UI assets are configured.',
 		}),
+		crossOriginOpenerPolicy: Schema.Literals(['unsafe-none', 'same-origin-allow-popups', 'same-origin']).annotate({
+			description:
+				'The `Cross-Origin-Opener-Policy` header sent with the hosted sign-in page while Custom UI assets are configured. `unsafe-none` (the default) sends no header.',
+		}),
 		passwordPolicy: Schema.StructWithRest(
 			Schema.Struct({
 				length: Schema.optionalKey(
@@ -557,6 +565,18 @@ export const GetResponse = Schema.StructWithRest(
 					'PromptOnlyAtSignInMandatory',
 				]),
 				organizationRequiredMfaPolicy: Schema.optionalKey(Schema.Literals(['NoPrompt', 'Mandatory'])),
+				skipAdditionalBindingSuggestion: Schema.optionalKey(
+					Schema.Boolean.annotate({
+						description:
+							'Whether to skip suggesting another MFA factor to a user whose only MFA factor is the email, phone number, or passkey they can also sign in with. Defaults to `false`. Required MFA set-up is not affected.',
+					})
+				),
+				verificationCodeEnrollment: Schema.optionalKey(
+					Schema.Literals(['Implicit', 'Explicit']).annotate({
+						description:
+							'Which users count as enrolled in the email and phone verification code MFA factors. `Implicit` (the default when absent): every user with a primary email or phone. `Explicit`: only users who enrolled the factor and have the primary email or phone.',
+					})
+				),
 			}),
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 		).annotate({ description: 'MFA settings' }),
@@ -571,6 +591,10 @@ export const GetResponse = Schema.StructWithRest(
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 		),
 		singleSignOnEnabled: Schema.Boolean,
+		ssoBrandingBeforeEmailMatch: Schema.Boolean.annotate({
+			description:
+				'Whether to include SSO connector branding (display name and logos) in the public sign-in experience before an email domain matches. Defaults to true.',
+		}),
 		supportEmail: Schema.Union([Schema.String, Schema.Null]).annotate({
 			description: 'The support email address to display on the error pages.',
 		}),
@@ -854,6 +878,7 @@ export type UpdatePayload = {
 	readonly customUiCsp?: { readonly scriptSrc?: ReadonlyArray<string>; readonly connectSrc?: ReadonlyArray<string> } & {
 		readonly [x: string]: Schema.Json
 	}
+	readonly crossOriginOpenerPolicy?: 'unsafe-none' | 'same-origin-allow-popups' | 'same-origin'
 	readonly passwordPolicy?: {
 		readonly length?: { readonly min: number; readonly max: number } & { readonly [x: string]: Schema.Json }
 		readonly characterTypes?: { readonly min: number } & { readonly [x: string]: Schema.Json }
@@ -864,21 +889,10 @@ export type UpdatePayload = {
 			readonly words: ReadonlyArray<string>
 		} & { readonly [x: string]: Schema.Json }
 	} & { readonly [x: string]: Schema.Json }
-	readonly mfa?: {
-		readonly factors: ReadonlyArray<'Totp' | 'WebAuthn' | 'BackupCode' | 'EmailVerificationCode' | 'PhoneVerificationCode'>
-		readonly policy:
-			| 'UserControlled'
-			| 'Mandatory'
-			| 'PromptOnlyAtSignIn'
-			| 'PromptAtSignInAndSignUp'
-			| 'NoPrompt'
-			| 'PromptAtSignInAndSignUpMandatory'
-			| 'PromptOnlyAtSignInMandatory'
-		readonly organizationRequiredMfaPolicy?: 'NoPrompt' | 'Mandatory'
-	} & { readonly [x: string]: Schema.Json }
 	readonly adaptiveMfa?: { readonly enabled?: boolean } & { readonly [x: string]: Schema.Json }
 	readonly trustedDevice?: { readonly enabled?: boolean; readonly durationDays?: number } & { readonly [x: string]: Schema.Json }
 	readonly singleSignOnEnabled?: boolean
+	readonly ssoBrandingBeforeEmailMatch?: boolean
 	readonly captchaPolicy?: { readonly enabled?: boolean } & { readonly [x: string]: Schema.Json }
 	readonly sentinelPolicy?: { readonly maxAttempts?: number; readonly lockoutDuration?: number } & { readonly [x: string]: Schema.Json }
 	readonly emailBlocklistPolicy?: {
@@ -898,6 +912,20 @@ export type UpdatePayload = {
 	readonly supportEmail?: string | null | string
 	readonly supportWebsiteUrl?: string | null | string
 	readonly unknownSessionRedirectUrl?: string | null | string
+	readonly mfa?: {
+		readonly factors: ReadonlyArray<'Totp' | 'WebAuthn' | 'BackupCode' | 'EmailVerificationCode' | 'PhoneVerificationCode'>
+		readonly policy:
+			| 'UserControlled'
+			| 'Mandatory'
+			| 'PromptOnlyAtSignIn'
+			| 'PromptAtSignInAndSignUp'
+			| 'NoPrompt'
+			| 'PromptAtSignInAndSignUpMandatory'
+			| 'PromptOnlyAtSignInMandatory'
+		readonly organizationRequiredMfaPolicy?: 'NoPrompt' | 'Mandatory'
+		readonly skipAdditionalBindingSuggestion?: boolean
+		readonly verificationCodeEnrollment?: 'Implicit' | 'Explicit'
+	} & { readonly [x: string]: Schema.Json }
 	readonly passwordExpiration?:
 		| ({ readonly enabled?: boolean } & { readonly [x: string]: Schema.Json })
 		| ({ readonly enabled: boolean; readonly validPeriodDays: number; readonly enabledAt?: number } & {
@@ -910,7 +938,7 @@ export type UpdatePayload = {
 export const UpdatePayload = Schema.StructWithRest(
 	Schema.Struct({
 		tenantId: Schema.optionalKey(
-			Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' }))
+			Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' }))
 		),
 		color: Schema.optionalKey(
 			Schema.StructWithRest(
@@ -1185,6 +1213,12 @@ export const UpdatePayload = Schema.StructWithRest(
 					'Cloud only. Configure additional Content Security Policy source expressions for Custom UI assets. These values are applied to the hosted sign-in page only when Custom UI assets are configured.',
 			})
 		),
+		crossOriginOpenerPolicy: Schema.optionalKey(
+			Schema.Literals(['unsafe-none', 'same-origin-allow-popups', 'same-origin']).annotate({
+				description:
+					'The `Cross-Origin-Opener-Policy` header to send with the hosted sign-in page while Custom UI assets are configured. `unsafe-none` (the default) sends no header; other values require Bring your UI. Any other value cuts off apps that open the sign-in page in a popup and rely on `window.opener`. Popups the Custom UI opens itself also lose `window.opener` when they navigate back to the Custom UI (for example, to a social sign-in callback), and with `same-origin` they lose it as soon as they open, so `same-origin-allow-popups` is recommended over `same-origin`.',
+			})
+		),
 		passwordPolicy: Schema.optionalKey(
 			Schema.StructWithRest(
 				Schema.Struct({
@@ -1226,26 +1260,6 @@ export const UpdatePayload = Schema.StructWithRest(
 				[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 			).annotate({ description: 'Password policies to adjust the password strength requirements.' })
 		),
-		mfa: Schema.optionalKey(
-			Schema.StructWithRest(
-				Schema.Struct({
-					factors: Schema.Array(
-						Schema.Literals(['Totp', 'WebAuthn', 'BackupCode', 'EmailVerificationCode', 'PhoneVerificationCode'])
-					),
-					policy: Schema.Literals([
-						'UserControlled',
-						'Mandatory',
-						'PromptOnlyAtSignIn',
-						'PromptAtSignInAndSignUp',
-						'NoPrompt',
-						'PromptAtSignInAndSignUpMandatory',
-						'PromptOnlyAtSignInMandatory',
-					]),
-					organizationRequiredMfaPolicy: Schema.optionalKey(Schema.Literals(['NoPrompt', 'Mandatory'])),
-				}),
-				[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
-			).annotate({ description: 'MFA settings' })
-		),
 		adaptiveMfa: Schema.optionalKey(
 			Schema.StructWithRest(Schema.Struct({ enabled: Schema.optionalKey(Schema.Boolean) }), [
 				Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' })),
@@ -1261,6 +1275,12 @@ export const UpdatePayload = Schema.StructWithRest(
 			)
 		),
 		singleSignOnEnabled: Schema.optionalKey(Schema.Boolean),
+		ssoBrandingBeforeEmailMatch: Schema.optionalKey(
+			Schema.Boolean.annotate({
+				description:
+					'Whether to include SSO connector branding (display name and logos) in the public sign-in experience before an email domain matches. Defaults to true.',
+			})
+		),
 		captchaPolicy: Schema.optionalKey(
 			Schema.StructWithRest(Schema.Struct({ enabled: Schema.optionalKey(Schema.Boolean) }), [
 				Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' })),
@@ -1364,6 +1384,38 @@ export const UpdatePayload = Schema.StructWithRest(
 				description:
 					'The fallback URL to redirect users when the sign-in session does not exist or unknown. Client should initiate a new authentication flow after the redirection.',
 			})
+		),
+		mfa: Schema.optionalKey(
+			Schema.StructWithRest(
+				Schema.Struct({
+					factors: Schema.Array(
+						Schema.Literals(['Totp', 'WebAuthn', 'BackupCode', 'EmailVerificationCode', 'PhoneVerificationCode'])
+					),
+					policy: Schema.Literals([
+						'UserControlled',
+						'Mandatory',
+						'PromptOnlyAtSignIn',
+						'PromptAtSignInAndSignUp',
+						'NoPrompt',
+						'PromptAtSignInAndSignUpMandatory',
+						'PromptOnlyAtSignInMandatory',
+					]),
+					organizationRequiredMfaPolicy: Schema.optionalKey(Schema.Literals(['NoPrompt', 'Mandatory'])),
+					skipAdditionalBindingSuggestion: Schema.optionalKey(
+						Schema.Boolean.annotate({
+							description:
+								'Whether to skip suggesting another MFA factor to a user whose only MFA factor is the email, phone number, or passkey they can also sign in with. Defaults to `false`. Required MFA set-up is not affected.',
+						})
+					),
+					verificationCodeEnrollment: Schema.optionalKey(
+						Schema.Literals(['Implicit', 'Explicit']).annotate({
+							description:
+								'Which users count as enrolled in the email and phone verification code MFA factors. `Implicit` (the default when absent): every user with a primary email or phone. `Explicit`: only users who enrolled the factor and have the primary email or phone. New tenants start in `Explicit`; omitting this field when updating `mfa` resets it to `Implicit`.',
+						})
+					),
+				}),
+				[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+			).annotate({ description: 'MFA settings' })
 		),
 		passwordExpiration: Schema.optionalKey(
 			Schema.Union(
@@ -1582,6 +1634,7 @@ export type UpdateResponse = {
 	readonly customUiCsp: { readonly scriptSrc?: ReadonlyArray<string>; readonly connectSrc?: ReadonlyArray<string> } & {
 		readonly [x: string]: Schema.Json
 	}
+	readonly crossOriginOpenerPolicy: 'unsafe-none' | 'same-origin-allow-popups' | 'same-origin'
 	readonly passwordPolicy: {
 		readonly length?: { readonly min: number; readonly max: number } & { readonly [x: string]: Schema.Json }
 		readonly characterTypes?: { readonly min: number } & { readonly [x: string]: Schema.Json }
@@ -1603,10 +1656,13 @@ export type UpdateResponse = {
 			| 'PromptAtSignInAndSignUpMandatory'
 			| 'PromptOnlyAtSignInMandatory'
 		readonly organizationRequiredMfaPolicy?: 'NoPrompt' | 'Mandatory'
+		readonly skipAdditionalBindingSuggestion?: boolean
+		readonly verificationCodeEnrollment?: 'Implicit' | 'Explicit'
 	} & { readonly [x: string]: Schema.Json }
 	readonly adaptiveMfa: { readonly enabled?: boolean } & { readonly [x: string]: Schema.Json }
 	readonly trustedDevice: { readonly enabled?: boolean; readonly durationDays?: number } & { readonly [x: string]: Schema.Json }
 	readonly singleSignOnEnabled: boolean
+	readonly ssoBrandingBeforeEmailMatch: boolean
 	readonly supportEmail: string | null
 	readonly supportWebsiteUrl: string | null
 	readonly unknownSessionRedirectUrl: string | null
@@ -1635,7 +1691,7 @@ export type UpdateResponse = {
 } & { readonly [x: string]: Schema.Json }
 export const UpdateResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
 		),
@@ -1878,6 +1934,7 @@ export const UpdateResponse = Schema.StructWithRest(
 			}),
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 		),
+		crossOriginOpenerPolicy: Schema.Literals(['unsafe-none', 'same-origin-allow-popups', 'same-origin']),
 		passwordPolicy: Schema.StructWithRest(
 			Schema.Struct({
 				length: Schema.optionalKey(
@@ -1928,6 +1985,13 @@ export const UpdateResponse = Schema.StructWithRest(
 					'PromptOnlyAtSignInMandatory',
 				]),
 				organizationRequiredMfaPolicy: Schema.optionalKey(Schema.Literals(['NoPrompt', 'Mandatory'])),
+				skipAdditionalBindingSuggestion: Schema.optionalKey(Schema.Boolean),
+				verificationCodeEnrollment: Schema.optionalKey(
+					Schema.Literals(['Implicit', 'Explicit']).annotate({
+						description:
+							'Which users count as enrolled in the email and phone verification code MFA factors. `Implicit` (the default when absent): every user with a primary email or phone. `Explicit`: only users who enrolled the factor and have the primary email or phone.',
+					})
+				),
 			}),
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 		),
@@ -1942,6 +2006,7 @@ export const UpdateResponse = Schema.StructWithRest(
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 		),
 		singleSignOnEnabled: Schema.Boolean,
+		ssoBrandingBeforeEmailMatch: Schema.Boolean,
 		supportEmail: Schema.Union([Schema.String, Schema.Null]),
 		supportWebsiteUrl: Schema.Union([Schema.String, Schema.Null]),
 		unknownSessionRedirectUrl: Schema.Union([Schema.String, Schema.Null]),

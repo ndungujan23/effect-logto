@@ -41,7 +41,7 @@ export type ListResponse = ReadonlyArray<
 export const ListResponse = Schema.Array(
 	Schema.StructWithRest(
 		Schema.Struct({
-			tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+			tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 			id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 				Schema.isMaxCodePoints(128).annotate({ expected: 'a string with at most 128 code points' })
 			),
@@ -88,7 +88,10 @@ export type CreatePayload = {
 export const CreatePayload = Schema.StructWithRest(
 	Schema.Struct({
 		config: Schema.optionalKey(
-			Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' })).annotate({ description: 'arbitrary' })
+			Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' })).annotate({
+				description:
+					"The connector config. Its shape depends on the connector's provider. For the `SAML` and `AzureAD` providers, set `disableEmailSync` to `true` to keep the email address from the SAML assertion only on the SSO identity `detail` as `unverifiedEmail`: it is then neither saved as a new user's primary email nor used to link an existing account.",
+			})
 		),
 		domains: Schema.optionalKey(Schema.Array(Schema.String)),
 		branding: Schema.optionalKey(
@@ -129,7 +132,7 @@ export type CreateResponse = {
 } & { readonly [x: string]: Schema.Json }
 export const CreateResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(128).annotate({ expected: 'a string with at most 128 code points' })
 		),
@@ -177,7 +180,7 @@ export type GetResponse = {
 } & { readonly [x: string]: Schema.Json }
 export const GetResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(128).annotate({ expected: 'a string with at most 128 code points' })
 		),
@@ -220,7 +223,10 @@ export type UpdatePayload = {
 export const UpdatePayload = Schema.StructWithRest(
 	Schema.Struct({
 		config: Schema.optionalKey(
-			Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' })).annotate({ description: 'arbitrary' })
+			Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' })).annotate({
+				description:
+					"The connector config. Its shape depends on the connector's provider. For the `SAML` and `AzureAD` providers, set `disableEmailSync` to `true` to keep the email address from the SAML assertion only on the SSO identity `detail` as `unverifiedEmail`: it is then neither saved as a new user's primary email nor used to link an existing account. Unlike the other fields, `config` is not merged: send the complete config, as it replaces the stored one.",
+			})
 		),
 		domains: Schema.optionalKey(Schema.Array(Schema.String)),
 		branding: Schema.optionalKey(
@@ -265,7 +271,7 @@ export type UpdateResponse = {
 } & { readonly [x: string]: Schema.Json }
 export const UpdateResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(128).annotate({ expected: 'a string with at most 128 code points' })
 		),

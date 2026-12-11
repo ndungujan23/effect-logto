@@ -12,8 +12,14 @@ export type ListParams = {
 export const ListParams = Schema.Struct({
 	email: Schema.optionalKey(
 		Schema.String.annotate({ format: 'regex' }).check(
-			Schema.isPattern(new RegExp('^\\S+@\\S+\\.\\S+$', 'u')).annotate({
-				expected: 'a string matching the RegExp ^\\S+@\\S+\\.\\S+$',
+			Schema.isPattern(
+				new RegExp(
+					'^[^\\s\\p{Cc}"(),:;<>@[\\\\\\]]+@[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+(?:\\.[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+)+$',
+					'u'
+				)
+			).annotate({
+				expected:
+					'a string matching the RegExp ^[^\\s\\p{Cc}"(),:;<>@[\\\\\\]]+@[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+(?:\\.[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+)+$',
 			})
 		)
 	),
@@ -38,6 +44,11 @@ export type ListResponse = ReadonlyArray<
 		readonly token: string
 		readonly context: {
 			readonly jitOrganizationIds?: ReadonlyArray<string>
+			readonly jitOrganizationRoles?: ReadonlyArray<
+				{ readonly organizationId: string; readonly organizationRoleIds: ReadonlyArray<string> } & {
+					readonly [x: string]: Schema.Json
+				}
+			>
 			readonly interactionEvent?: 'SignIn' | 'Register' | 'ForgotPassword'
 		} & { readonly [x: string]: Schema.Json }
 		readonly status: 'active' | 'consumed' | 'revoked' | 'expired'
@@ -48,7 +59,7 @@ export type ListResponse = ReadonlyArray<
 export const ListResponse = Schema.Array(
 	Schema.StructWithRest(
 		Schema.Struct({
-			tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+			tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 			id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 				Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
 			),
@@ -61,6 +72,17 @@ export const ListResponse = Schema.Array(
 			context: Schema.StructWithRest(
 				Schema.Struct({
 					jitOrganizationIds: Schema.optionalKey(Schema.Array(Schema.String)),
+					jitOrganizationRoles: Schema.optionalKey(
+						Schema.Array(
+							Schema.StructWithRest(
+								Schema.Struct({ organizationId: Schema.String, organizationRoleIds: Schema.Array(Schema.String) }),
+								[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+							)
+						).annotate({
+							description:
+								'The organization roles to assign to the user when the token is used, instead of the default JIT roles of the given organizations.',
+						})
+					),
 					interactionEvent: Schema.optionalKey(Schema.Literals(['SignIn', 'Register', 'ForgotPassword'])),
 				}),
 				[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
@@ -77,6 +99,9 @@ export type AddPayload = {
 	readonly email: string
 	readonly context?: {
 		readonly jitOrganizationIds?: ReadonlyArray<string>
+		readonly jitOrganizationRoles?: ReadonlyArray<
+			{ readonly organizationId: string; readonly organizationRoleIds: ReadonlyArray<string> } & { readonly [x: string]: Schema.Json }
+		>
 		readonly interactionEvent?: 'SignIn' | 'Register' | 'ForgotPassword'
 	} & { readonly [x: string]: Schema.Json }
 	readonly expiresIn?: number
@@ -89,7 +114,23 @@ export const AddPayload = Schema.StructWithRest(
 		context: Schema.optionalKey(
 			Schema.StructWithRest(
 				Schema.Struct({
-					jitOrganizationIds: Schema.optionalKey(Schema.Array(Schema.String)),
+					jitOrganizationIds: Schema.optionalKey(
+						Schema.Array(Schema.String).annotate({
+							description:
+								'Organizations to add the user to when the token is used. All IDs must exist when creating the token; otherwise, the request returns 400 request.invalid_input. Organizations deleted before the token is used are skipped.',
+						})
+					),
+					jitOrganizationRoles: Schema.optionalKey(
+						Schema.Array(
+							Schema.StructWithRest(
+								Schema.Struct({ organizationId: Schema.String, organizationRoleIds: Schema.Array(Schema.String) }),
+								[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+							)
+						).annotate({
+							description:
+								'The organization roles to assign to the user when the token is used, instead of the default JIT roles of the given organizations. Each organization must be in `jitOrganizationIds` and appear only once, and an empty `organizationRoleIds` assigns no roles. Organizations in `jitOrganizationIds` without an entry keep their default JIT roles. Only organization roles for users are accepted, and roles deleted before the token is used are skipped. Existing members keep their current roles; the given roles are added.',
+						})
+					),
 					interactionEvent: Schema.optionalKey(Schema.Literals(['SignIn', 'Register', 'ForgotPassword'])),
 				}),
 				[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
@@ -114,6 +155,9 @@ export type AddResponse = {
 	readonly token: string
 	readonly context: {
 		readonly jitOrganizationIds?: ReadonlyArray<string>
+		readonly jitOrganizationRoles?: ReadonlyArray<
+			{ readonly organizationId: string; readonly organizationRoleIds: ReadonlyArray<string> } & { readonly [x: string]: Schema.Json }
+		>
 		readonly interactionEvent?: 'SignIn' | 'Register' | 'ForgotPassword'
 	} & { readonly [x: string]: Schema.Json }
 	readonly status: 'active' | 'consumed' | 'revoked' | 'expired'
@@ -122,7 +166,7 @@ export type AddResponse = {
 } & { readonly [x: string]: Schema.Json }
 export const AddResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
 		),
@@ -135,6 +179,17 @@ export const AddResponse = Schema.StructWithRest(
 		context: Schema.StructWithRest(
 			Schema.Struct({
 				jitOrganizationIds: Schema.optionalKey(Schema.Array(Schema.String)),
+				jitOrganizationRoles: Schema.optionalKey(
+					Schema.Array(
+						Schema.StructWithRest(
+							Schema.Struct({ organizationId: Schema.String, organizationRoleIds: Schema.Array(Schema.String) }),
+							[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+						)
+					).annotate({
+						description:
+							'The organization roles to assign to the user when the token is used, instead of the default JIT roles of the given organizations.',
+					})
+				),
 				interactionEvent: Schema.optionalKey(Schema.Literals(['SignIn', 'Register', 'ForgotPassword'])),
 			}),
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
@@ -153,6 +208,9 @@ export type GetResponse = {
 	readonly token: string
 	readonly context: {
 		readonly jitOrganizationIds?: ReadonlyArray<string>
+		readonly jitOrganizationRoles?: ReadonlyArray<
+			{ readonly organizationId: string; readonly organizationRoleIds: ReadonlyArray<string> } & { readonly [x: string]: Schema.Json }
+		>
 		readonly interactionEvent?: 'SignIn' | 'Register' | 'ForgotPassword'
 	} & { readonly [x: string]: Schema.Json }
 	readonly status: 'active' | 'consumed' | 'revoked' | 'expired'
@@ -161,7 +219,7 @@ export type GetResponse = {
 } & { readonly [x: string]: Schema.Json }
 export const GetResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
 		),
@@ -174,6 +232,17 @@ export const GetResponse = Schema.StructWithRest(
 		context: Schema.StructWithRest(
 			Schema.Struct({
 				jitOrganizationIds: Schema.optionalKey(Schema.Array(Schema.String)),
+				jitOrganizationRoles: Schema.optionalKey(
+					Schema.Array(
+						Schema.StructWithRest(
+							Schema.Struct({ organizationId: Schema.String, organizationRoleIds: Schema.Array(Schema.String) }),
+							[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+						)
+					).annotate({
+						description:
+							'The organization roles to assign to the user when the token is used, instead of the default JIT roles of the given organizations.',
+					})
+				),
 				interactionEvent: Schema.optionalKey(Schema.Literals(['SignIn', 'Register', 'ForgotPassword'])),
 			}),
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
@@ -205,6 +274,9 @@ export type VerifyResponse = {
 	readonly token: string
 	readonly context: {
 		readonly jitOrganizationIds?: ReadonlyArray<string>
+		readonly jitOrganizationRoles?: ReadonlyArray<
+			{ readonly organizationId: string; readonly organizationRoleIds: ReadonlyArray<string> } & { readonly [x: string]: Schema.Json }
+		>
 		readonly interactionEvent?: 'SignIn' | 'Register' | 'ForgotPassword'
 	} & { readonly [x: string]: Schema.Json }
 	readonly status: 'active' | 'consumed' | 'revoked' | 'expired'
@@ -213,7 +285,7 @@ export type VerifyResponse = {
 } & { readonly [x: string]: Schema.Json }
 export const VerifyResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
 		),
@@ -226,6 +298,17 @@ export const VerifyResponse = Schema.StructWithRest(
 		context: Schema.StructWithRest(
 			Schema.Struct({
 				jitOrganizationIds: Schema.optionalKey(Schema.Array(Schema.String)),
+				jitOrganizationRoles: Schema.optionalKey(
+					Schema.Array(
+						Schema.StructWithRest(
+							Schema.Struct({ organizationId: Schema.String, organizationRoleIds: Schema.Array(Schema.String) }),
+							[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+						)
+					).annotate({
+						description:
+							'The organization roles to assign to the user when the token is used, instead of the default JIT roles of the given organizations.',
+					})
+				),
 				interactionEvent: Schema.optionalKey(Schema.Literals(['SignIn', 'Register', 'ForgotPassword'])),
 			}),
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
@@ -256,6 +339,9 @@ export type ReplaceStatusResponse = {
 	readonly token: string
 	readonly context: {
 		readonly jitOrganizationIds?: ReadonlyArray<string>
+		readonly jitOrganizationRoles?: ReadonlyArray<
+			{ readonly organizationId: string; readonly organizationRoleIds: ReadonlyArray<string> } & { readonly [x: string]: Schema.Json }
+		>
 		readonly interactionEvent?: 'SignIn' | 'Register' | 'ForgotPassword'
 	} & { readonly [x: string]: Schema.Json }
 	readonly status: 'active' | 'consumed' | 'revoked' | 'expired'
@@ -264,7 +350,7 @@ export type ReplaceStatusResponse = {
 } & { readonly [x: string]: Schema.Json }
 export const ReplaceStatusResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
 		),
@@ -277,6 +363,17 @@ export const ReplaceStatusResponse = Schema.StructWithRest(
 		context: Schema.StructWithRest(
 			Schema.Struct({
 				jitOrganizationIds: Schema.optionalKey(Schema.Array(Schema.String)),
+				jitOrganizationRoles: Schema.optionalKey(
+					Schema.Array(
+						Schema.StructWithRest(
+							Schema.Struct({ organizationId: Schema.String, organizationRoleIds: Schema.Array(Schema.String) }),
+							[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+						)
+					).annotate({
+						description:
+							'The organization roles to assign to the user when the token is used, instead of the default JIT roles of the given organizations.',
+					})
+				),
 				interactionEvent: Schema.optionalKey(Schema.Literals(['SignIn', 'Register', 'ForgotPassword'])),
 			}),
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]

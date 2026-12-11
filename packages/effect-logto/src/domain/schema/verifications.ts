@@ -37,8 +37,14 @@ export const CreateByVerificationCodePayload = Schema.StructWithRest(
 						value: Schema.String.annotate({ format: 'regex' })
 							.check(Schema.isMaxCodePoints(256).annotate({ expected: 'a string with at most 256 code points' }))
 							.check(
-								Schema.isPattern(new RegExp('^\\S+@\\S+\\.\\S+$', 'u')).annotate({
-									expected: 'a string matching the RegExp ^\\S+@\\S+\\.\\S+$',
+								Schema.isPattern(
+									new RegExp(
+										'^[^\\s\\p{Cc}"(),:;<>@[\\\\\\]]+@[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+(?:\\.[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+)+$',
+										'u'
+									)
+								).annotate({
+									expected:
+										'a string matching the RegExp ^[^\\s\\p{Cc}"(),:;<>@[\\\\\\]]+@[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+(?:\\.[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+)+$',
 								})
 							),
 					}),
@@ -94,8 +100,14 @@ export const VerifyByVerificationCodePayload = Schema.StructWithRest(
 						value: Schema.String.annotate({ format: 'regex' })
 							.check(Schema.isMaxCodePoints(256).annotate({ expected: 'a string with at most 256 code points' }))
 							.check(
-								Schema.isPattern(new RegExp('^\\S+@\\S+\\.\\S+$', 'u')).annotate({
-									expected: 'a string matching the RegExp ^\\S+@\\S+\\.\\S+$',
+								Schema.isPattern(
+									new RegExp(
+										'^[^\\s\\p{Cc}"(),:;<>@[\\\\\\]]+@[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+(?:\\.[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+)+$',
+										'u'
+									)
+								).annotate({
+									expected:
+										'a string matching the RegExp ^[^\\s\\p{Cc}"(),:;<>@[\\\\\\]]+@[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+(?:\\.[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+)+$',
 								})
 							),
 					}),

@@ -21,15 +21,17 @@ export type GetSettingsResponse = {
 		readonly passkey?: 'Off' | 'ReadOnly' | 'Edit'
 		readonly session?: 'Off' | 'ReadOnly' | 'Edit'
 		readonly trustedDevice?: 'Off' | 'ReadOnly' | 'Edit'
+		readonly personalAccessToken?: 'Off' | 'ReadOnly' | 'Edit'
 	} & { readonly [x: string]: Schema.Json }
 	readonly webauthnRelatedOrigins: ReadonlyArray<string>
 	readonly deleteAccountUrl: string | null
 	readonly customCss: string | null
 	readonly profileFields: ReadonlyArray<{ readonly name: string } & { readonly [x: string]: Schema.Json }> | null
+	readonly maximumAuthenticationAgeInSeconds: number
 } & { readonly [x: string]: Schema.Json }
 export const GetSettingsResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
 		),
@@ -49,6 +51,7 @@ export const GetSettingsResponse = Schema.StructWithRest(
 				passkey: Schema.optionalKey(Schema.Literals(['Off', 'ReadOnly', 'Edit'])),
 				session: Schema.optionalKey(Schema.Literals(['Off', 'ReadOnly', 'Edit'])),
 				trustedDevice: Schema.optionalKey(Schema.Literals(['Off', 'ReadOnly', 'Edit'])),
+				personalAccessToken: Schema.optionalKey(Schema.Literals(['Off', 'ReadOnly', 'Edit'])),
 			}),
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 		),
@@ -66,6 +69,7 @@ export const GetSettingsResponse = Schema.StructWithRest(
 			),
 			Schema.Null,
 		]),
+		maximumAuthenticationAgeInSeconds: Schema.Number.check(Schema.isFinite().annotate({ expected: 'a finite number' })),
 	}),
 	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 )
@@ -86,11 +90,13 @@ export type UpdateSettingsPayload = {
 		readonly passkey?: 'Off' | 'ReadOnly' | 'Edit'
 		readonly session?: 'Off' | 'ReadOnly' | 'Edit'
 		readonly trustedDevice?: 'Off' | 'ReadOnly' | 'Edit'
+		readonly personalAccessToken?: 'Off' | 'ReadOnly' | 'Edit'
 	} & { readonly [x: string]: Schema.Json }
 	readonly webauthnRelatedOrigins?: ReadonlyArray<string>
 	readonly deleteAccountUrl?: { readonly [x: string]: Schema.Json } | null
 	readonly customCss?: string | null
 	readonly profileFields?: ReadonlyArray<{ readonly name: string } & { readonly [x: string]: Schema.Json }> | null
+	readonly maximumAuthenticationAgeInSeconds?: number
 } & { readonly [x: string]: Schema.Json }
 export const UpdateSettingsPayload = Schema.StructWithRest(
 	Schema.Struct({
@@ -111,6 +117,7 @@ export const UpdateSettingsPayload = Schema.StructWithRest(
 					passkey: Schema.optionalKey(Schema.Literals(['Off', 'ReadOnly', 'Edit'])),
 					session: Schema.optionalKey(Schema.Literals(['Off', 'ReadOnly', 'Edit'])),
 					trustedDevice: Schema.optionalKey(Schema.Literals(['Off', 'ReadOnly', 'Edit'])),
+					personalAccessToken: Schema.optionalKey(Schema.Literals(['Off', 'ReadOnly', 'Edit'])),
 				}),
 				[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 			).annotate({ description: 'The fields settings for the account API.' })
@@ -137,6 +144,11 @@ export const UpdateSettingsPayload = Schema.StructWithRest(
 					'Ordered list of custom profile fields to show in the prebuilt account center. Each entry references an existing field by name in the custom profile fields catalog.',
 			})
 		),
+		maximumAuthenticationAgeInSeconds: Schema.optionalKey(
+			Schema.Number.annotate({
+				description: "How recent a user's authentication must be for the Account API to allow sensitive operations, in seconds.",
+			}).check(Schema.isFinite().annotate({ expected: 'a finite number' }))
+		),
 	}),
 	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 )
@@ -159,15 +171,17 @@ export type UpdateSettingsResponse = {
 		readonly passkey?: 'Off' | 'ReadOnly' | 'Edit'
 		readonly session?: 'Off' | 'ReadOnly' | 'Edit'
 		readonly trustedDevice?: 'Off' | 'ReadOnly' | 'Edit'
+		readonly personalAccessToken?: 'Off' | 'ReadOnly' | 'Edit'
 	} & { readonly [x: string]: Schema.Json }
 	readonly webauthnRelatedOrigins: ReadonlyArray<string>
 	readonly deleteAccountUrl: string | null
 	readonly customCss: string | null
 	readonly profileFields: ReadonlyArray<{ readonly name: string } & { readonly [x: string]: Schema.Json }> | null
+	readonly maximumAuthenticationAgeInSeconds: number
 } & { readonly [x: string]: Schema.Json }
 export const UpdateSettingsResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
 		),
@@ -187,6 +201,7 @@ export const UpdateSettingsResponse = Schema.StructWithRest(
 				passkey: Schema.optionalKey(Schema.Literals(['Off', 'ReadOnly', 'Edit'])),
 				session: Schema.optionalKey(Schema.Literals(['Off', 'ReadOnly', 'Edit'])),
 				trustedDevice: Schema.optionalKey(Schema.Literals(['Off', 'ReadOnly', 'Edit'])),
+				personalAccessToken: Schema.optionalKey(Schema.Literals(['Off', 'ReadOnly', 'Edit'])),
 			}),
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 		),
@@ -204,6 +219,7 @@ export const UpdateSettingsResponse = Schema.StructWithRest(
 			),
 			Schema.Null,
 		]),
+		maximumAuthenticationAgeInSeconds: Schema.Number.check(Schema.isFinite().annotate({ expected: 'a finite number' })),
 	}),
 	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 )

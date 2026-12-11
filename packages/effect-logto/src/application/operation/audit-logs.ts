@@ -4,7 +4,7 @@
 import type * as Effect from 'effect/Effect'
 
 import type { LogtoError, OperationConfig, WithOptionalResponse } from '../config.ts'
-import type { GetResponse, ListParams, ListResponse } from '../../domain/schema/audit-logs.ts'
+import type { DeleteParams, DeleteResponse, GetResponse, ListParams, ListResponse } from '../../domain/schema/audit-logs.ts'
 
 /**
  * Logto `Audit logs` endpoints.
@@ -13,15 +13,42 @@ export interface AuditLogsOperations {
 	/**
 	 * Get logs that match the given query with pagination.
 	 *
-	 * ### Pagination on large result sets
+	 * ### Page mode
 	 *
-	 * For tenants with very large log volumes, the default exact `count(*)` may exceed Postgres `statement_timeout`. Pass `enableCap=true` to short-circuit the count query: any tenant with more than 10,000 matching logs saturates `Total-Number` at the sentinel value `10001` and the response includes `Total-Number-Is-Capped: true`. In capped responses the `Link` header omits `rel="last"` and `rel="next"`; walk forward by incrementing `page` and stop on an empty response.
+	 * The default page-based mode uses `page` / `page_size`, returns `Total-Number` and `Link` headers, and includes audit logs only. For tenants with very large log volumes, the default exact `count(*)` may exceed Postgres `statement_timeout`. Pass `enableCap=true` to short-circuit the count query: any tenant with more than 10,000 matching logs saturates `Total-Number` at the sentinel value `10001` and the response includes `Total-Number-Is-Capped: true`. In capped responses the `Link` header omits `rel="last"` and `rel="next"`; walk forward by incrementing `page` and stop on an empty response.
+	 *
+	 * ### Cursor mode
+	 *
+	 * Pass `pagination=cursor` to opt into cursor-based reading. Cursor mode returns the same `LogResponse[]` body, reads audit logs only, and returns logs oldest first. `end_time` is required and must not be in the future; `start_time` is optional. The page size is controlled by `limit`, which defaults to `500` and is capped at `1000`, and the next page cursor is returned in the `Next-Cursor` response header. Omit `cursor` from the first request to start at the beginning. Keep `start_time` and `end_time` fixed while paging; for each subsequent request, set `cursor` to the `Next-Cursor` value from the preceding response. The header is omitted on the last or empty page.
+	 *
+	 * Cursor mode does not run the page-mode count query and does not emit `Total-Number` or `Link` headers. It rejects `page`, `page_size`, `enableCap`, `userId`, `applicationId`, and `logKey` with `400`. The pages are not a consistent snapshot and do not make deleting the same time window lossless: a row whose transaction commits after the cursor has passed its position is absent from the result but would still be removed by a later time-window `DELETE /api/logs`.
 	 */
 	readonly list: <Config extends OperationConfig>(
 		options: { readonly params?: ListParams | undefined; readonly config?: Config | undefined } | undefined
 	) => Effect.Effect<WithOptionalResponse<ListResponse, Config>, LogtoError>
 	/**
-	 * Get log details by ID.
+	 * Delete log rows in bounded batches.
+	 *
+	 * `start_time` / `end_time` carry the same inclusive semantics as `GET /api/logs`: a row is deleted when its `createdAt` falls in `[start_time, end_time]`, at millisecond granularity. Note that this operation removes **every** log row in that window, while `GET /api/logs` returns audit logs only. Rows whose transactions commit after a read passes their position are also removed, so purge a window by time only after its data has stopped changing.
+	 *
+	 * Webhook delivery logs (`TriggerHook.*`) share the `logs` table but are not returned by `GET /api/logs`; `DELETE /api/logs` still removes them. `deletedCount` can therefore exceed the number of audit log rows a complete read returned. A window covering the last 24 hours also removes the deliveries counted by the execution stats on `GET /api/hooks`.
+	 *
+	 * `end_time` is required, so a bare `DELETE /api/logs` never means "delete everything". `end_time` must not be in the future and is rejected with `400` otherwise; a common cause is passing microseconds or nanoseconds instead of milliseconds, or a miscomputed timezone offset. Passing seconds instead yields a boundary in the past, which deletes nothing rather than deleting too much.
+	 *
+	 * This operation is irreversible and reachable by any Management API token. Each call deletes at most `limit` rows in a single statement and reports `hasMore`. Keep both bounds fixed across calls and repeat while `hasMore` is `true`; recomputing a boundary between calls would skip rows. Run one cleanup at a time: a concurrent purge can make `hasMore` under-report.
+	 *
+	 * ### Performance
+	 *
+	 * `DELETE` marks rows dead and leaves index cleanup to autovacuum, so writes are dominated by heap tuples and WAL. The statement is matched on `ctid`, so the outer side is a Tid Scan over exactly `limit` rows and the inner select reads those row ids from `logs__created_at_id`; expect the cost of a call to track `limit` rather than the size of the table. Measure with `EXPLAIN (ANALYZE, BUFFERS)` on your own data before running a large purge.
+	 *
+	 * Freed space is reused by later inserts but the table file does not shrink, so disk usage will not drop immediately after a purge.
+	 */
+	readonly delete: <Config extends OperationConfig>(options: {
+		readonly params: DeleteParams
+		readonly config?: Config | undefined
+	}) => Effect.Effect<WithOptionalResponse<DeleteResponse, Config>, LogtoError>
+	/**
+	 * Get log details by ID. Unlike `GET /api/logs`, this endpoint does not filter out `TriggerHook.*` entries so callers can look up a webhook delivery by `deliveryId`. Callers who know a `deliveryId` can therefore read that webhook delivery's event payload and receiver response body (excluding webhook `config.headers` and `signingKey`).
 	 */
 	readonly get: <Config extends OperationConfig>(
 		id: string,

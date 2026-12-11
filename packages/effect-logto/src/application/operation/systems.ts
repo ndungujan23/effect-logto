@@ -4,7 +4,12 @@
 import type * as Effect from 'effect/Effect'
 
 import type { LogtoError, OperationConfig, WithOptionalResponse } from '../config.ts'
-import type { GetApplicationConfigResponse } from '../../domain/schema/systems.ts'
+import type {
+	GetApplicationConfigResponse,
+	GetLicenseResponse,
+	GetLicenseUsageStatementResponse,
+	InstallLicensePayload,
+} from '../../domain/schema/systems.ts'
 
 /**
  * Logto `Systems` endpoints.
@@ -16,4 +21,23 @@ export interface SystemsOperations {
 	readonly getApplicationConfig: <Config extends OperationConfig>(
 		options: { readonly config?: Config | undefined } | undefined
 	) => Effect.Effect<WithOptionalResponse<GetApplicationConfigResponse, Config>, LogtoError>
+	/**
+	 * Get the license installed on this self-hosted deployment, i.e. the plan it grants, the entitlements it unlocks, its expiration, and its refresh/grace status. The license key itself is never returned. Returns 404 when no license is installed, and 501 on Logto Cloud.
+	 */
+	readonly getLicense: <Config extends OperationConfig>(
+		options: { readonly config?: Config | undefined } | undefined
+	) => Effect.Effect<WithOptionalResponse<GetLicenseResponse, Config>, LogtoError>
+	/**
+	 * Install a license key on this self-hosted deployment, replacing the installed license if there is one. The key's signature is verified against the public key built into Logto before it is saved, and a key past its expiration is rejected as a stale copy. Returns 501 on Logto Cloud.
+	 */
+	readonly installLicense: <Config extends OperationConfig>(options: {
+		readonly payload: InstallLicensePayload
+		readonly config?: Config | undefined
+	}) => Effect.Effect<WithOptionalResponse<void, Config>, LogtoError>
+	/**
+	 * Get the monthly active users and access tokens of this self-hosted deployment for each of the last 12 full UTC calendar months, oldest first, across all tenants except the admin tenant. It is read from the deployment's own records and can be provided as the usage statement the self-hosted terms ask for. Returns 404 when no license is installed, and 501 on Logto Cloud.
+	 */
+	readonly getLicenseUsageStatement: <Config extends OperationConfig>(
+		options: { readonly config?: Config | undefined } | undefined
+	) => Effect.Effect<WithOptionalResponse<GetLicenseUsageStatementResponse, Config>, LogtoError>
 }

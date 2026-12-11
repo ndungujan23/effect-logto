@@ -7,6 +7,7 @@ import * as HttpClientResponse from 'effect/http/HttpClientResponse'
 
 import type { MyAccountOperations } from '../../../application/operation/my-account.ts'
 import {
+	CreatePersonalAccessTokenResponse,
 	GetEnterpriseSsoIdentityAccessTokenResponse,
 	GetGrantsResponse,
 	GetLogtoConfigResponse,
@@ -16,9 +17,11 @@ import {
 	GetSessionsResponse,
 	GetSocialIdentityAccessTokenResponse,
 	GetTrustedDevicesResponse,
+	ListPersonalAccessTokensResponse,
 	UpdateLogtoConfigResponse,
 	UpdateMfaSettingsResponse,
 	UpdateOtherProfileResponse,
+	UpdatePersonalAccessTokenNameResponse,
 	UpdateProfileResponse,
 	UpdateSocialIdentityAccessTokenByVerificationIdResponse,
 	UploadAvatarResponse,
@@ -261,6 +264,31 @@ export const makeMyAccount = ({
 					withResponse(options?.config)(HttpClientResponse.matchStatus({ '204': () => Effect.void, orElse: unexpectedStatus }))
 				)
 			)
+		),
+	listPersonalAccessTokens: options =>
+		HttpClientRequest.get('/api/my-account/personal-access-tokens').pipe(
+			withResponse(options?.config)(
+				HttpClientResponse.matchStatus({ '2xx': decodeSuccess(ListPersonalAccessTokensResponse), orElse: unexpectedStatus })
+			)
+		),
+	createPersonalAccessToken: options =>
+		HttpClientRequest.post('/api/my-account/personal-access-tokens').pipe(
+			HttpClientRequest.bodyJsonUnsafe(options.payload),
+			withResponse(options.config)(
+				HttpClientResponse.matchStatus({ '2xx': decodeSuccess(CreatePersonalAccessTokenResponse), orElse: unexpectedStatus })
+			)
+		),
+	updatePersonalAccessTokenName: options =>
+		HttpClientRequest.patch('/api/my-account/personal-access-tokens').pipe(
+			HttpClientRequest.bodyJsonUnsafe(options.payload),
+			withResponse(options.config)(
+				HttpClientResponse.matchStatus({ '2xx': decodeSuccess(UpdatePersonalAccessTokenNameResponse), orElse: unexpectedStatus })
+			)
+		),
+	deletePersonalAccessToken: options =>
+		HttpClientRequest.post('/api/my-account/personal-access-tokens/delete').pipe(
+			HttpClientRequest.bodyJsonUnsafe(options.payload),
+			withResponse(options.config)(HttpClientResponse.matchStatus({ '204': () => Effect.void, orElse: unexpectedStatus }))
 		),
 	getGrants: options =>
 		HttpClientRequest.get('/api/my-account/grants').pipe(

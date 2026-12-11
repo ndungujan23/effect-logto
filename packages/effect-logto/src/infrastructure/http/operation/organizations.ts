@@ -38,6 +38,7 @@ export const makeOrganizations = ({
 			HttpClientRequest.setUrlParams({
 				q: options?.params?.['q'] as any,
 				showFeatured: options?.params?.['showFeatured'] as any,
+				jitEmailDomain: options?.params?.['jitEmailDomain'] as any,
 				page: options?.params?.['page'] as any,
 				page_size: options?.params?.['page_size'] as any,
 			}),
@@ -84,6 +85,7 @@ export const makeOrganizations = ({
 					HttpClientRequest.setUrlParams({
 						q: options?.params?.['q'] as any,
 						organizationRoleId: options?.params?.['organizationRoleId'] as any,
+						roleId: options?.params?.['roleId'] as any,
 						page: options?.params?.['page'] as any,
 						page_size: options?.params?.['page_size'] as any,
 					}),

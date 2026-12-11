@@ -28,7 +28,7 @@ export interface SignInExperienceOperations {
 		options: { readonly config?: Config | undefined } | undefined
 	) => Effect.Effect<WithOptionalResponse<GetResponse, Config>, LogtoError>
 	/**
-	 * Update the default sign-in experience settings with the provided data.
+	 * Update the default sign-in experience settings with the provided data. This operation can weaken or modify authentication security policies including `mfa`, `sentinelPolicy`, `captchaPolicy`, `passwordPolicy`, and `socialSignIn.automaticAccountLinking`.
 	 */
 	readonly update: <Config extends OperationConfig>(options: {
 		readonly params?: UpdateParams | undefined

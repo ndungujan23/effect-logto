@@ -6,6 +6,7 @@ import type * as Effect from 'effect/Effect'
 import type { LogtoError, OperationConfig, WithOptionalResponse } from '../config.ts'
 import type {
 	CreatePayload,
+	CreateRecentLogRedeliverResponse,
 	CreateResponse,
 	CreateTestPayload,
 	GetParams,
@@ -65,7 +66,15 @@ export interface HooksOperations {
 		options: { readonly params?: ListRecentLogsParams | undefined; readonly config?: Config | undefined } | undefined
 	) => Effect.Effect<WithOptionalResponse<ListRecentLogsResponse, Config>, LogtoError>
 	/**
-	 * Test the specified hook with the given events and config.
+	 * Re-enqueue a permanently failed webhook delivery log entry for the specified hook. Reconstructs the request body from the stored log payload while keeping the original `deliveryId`, signs it with the hook's current signing key, and sends it to the hook's current endpoint. Because the request body is read from the sanitized audit log, fields redacted when the log was recorded (such as masked secrets or passwords replaced with `******` and omitted `script` keys) are sent in their sanitized form. A new log entry linked to the original via `redeliveredFrom` is created when the redelivery is queued and updated as attempts finish.
+	 */
+	readonly createRecentLogRedeliver: <Config extends OperationConfig>(
+		id: string,
+		logId: string,
+		options: { readonly config?: Config | undefined } | undefined
+	) => Effect.Effect<WithOptionalResponse<CreateRecentLogRedeliverResponse, Config>, LogtoError>
+	/**
+	 * Test the specified hook with the given events and config. Sends an HTTP POST request to the caller-supplied `config.url` and echoes non-2xx response bodies in error details. Self-hosted deployments with `SSRF_PROTECTION_DISABLED=true` or `SSRF_ALLOWED_ADDRESSES` may expose internal non-2xx responses.
 	 */
 	readonly createTest: <Config extends OperationConfig>(
 		id: string,

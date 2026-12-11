@@ -52,6 +52,8 @@ export type GetResponse = {
 	readonly isSuspended: boolean
 	readonly hasPassword?: boolean
 	readonly hasSecurityVerificationMethod?: boolean
+	readonly hasPrimaryEmail?: boolean
+	readonly hasPrimaryPhone?: boolean
 	readonly ssoIdentities?: ReadonlyArray<
 		{
 			readonly tenantId: string
@@ -141,7 +143,7 @@ export const GetResponse = Schema.StructWithRest(
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 		),
 		applicationId: Schema.Union([
-			Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+			Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 			Schema.Null,
 		]),
 		cimdClientId: Schema.Union([
@@ -154,12 +156,14 @@ export const GetResponse = Schema.StructWithRest(
 		isSuspended: Schema.Boolean,
 		hasPassword: Schema.optionalKey(Schema.Boolean),
 		hasSecurityVerificationMethod: Schema.optionalKey(Schema.Boolean),
+		hasPrimaryEmail: Schema.optionalKey(Schema.Boolean),
+		hasPrimaryPhone: Schema.optionalKey(Schema.Boolean),
 		ssoIdentities: Schema.optionalKey(
 			Schema.Array(
 				Schema.StructWithRest(
 					Schema.Struct({
 						tenantId: Schema.String.check(
-							Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+							Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 						),
 						id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 							Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
@@ -195,7 +199,7 @@ export const GetResponse = Schema.StructWithRest(
 				Schema.Null,
 			]).annotate({
 				description:
-					'The hashed password of the user. Only present when `includePasswordHash` is provided with a truthy value. `null` if the user has no password set.',
+					'The hashed password of the user. Present when `includePasswordHash` is truthy and the request has the `all` scope and write access. `null` if the user has no password set.',
 			})
 		),
 		passwordAlgorithm: Schema.optionalKey(
@@ -203,7 +207,7 @@ export const GetResponse = Schema.StructWithRest(
 				mode: 'oneOf',
 			}).annotate({
 				description:
-					'The algorithm used to hash the password. Only present when `includePasswordHash` is provided with a truthy value. `null` if the user has no password set.',
+					'The algorithm used to hash the password. Present when `includePasswordHash` is truthy and the request has the `all` scope and write access. `null` if the user has no password set.',
 			})
 		),
 	}),
@@ -258,8 +262,14 @@ export const UpdatePayload = Schema.StructWithRest(
 			Schema.Union(
 				[
 					Schema.String.annotate({ format: 'regex' }).check(
-						Schema.isPattern(new RegExp('^\\S+@\\S+\\.\\S+$', 'u')).annotate({
-							expected: 'a string matching the RegExp ^\\S+@\\S+\\.\\S+$',
+						Schema.isPattern(
+							new RegExp(
+								'^[^\\s\\p{Cc}"(),:;<>@[\\\\\\]]+@[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+(?:\\.[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+)+$',
+								'u'
+							)
+						).annotate({
+							expected:
+								'a string matching the RegExp ^[^\\s\\p{Cc}"(),:;<>@[\\\\\\]]+@[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+(?:\\.[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+)+$',
 						})
 					),
 					Schema.String.annotate({ format: 'empty' }),
@@ -365,6 +375,8 @@ export type UpdateResponse = {
 	readonly isSuspended: boolean
 	readonly hasPassword?: boolean
 	readonly hasSecurityVerificationMethod?: boolean
+	readonly hasPrimaryEmail?: boolean
+	readonly hasPrimaryPhone?: boolean
 	readonly ssoIdentities?: ReadonlyArray<
 		{
 			readonly tenantId: string
@@ -454,7 +466,7 @@ export const UpdateResponse = Schema.StructWithRest(
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 		),
 		applicationId: Schema.Union([
-			Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+			Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 			Schema.Null,
 		]),
 		cimdClientId: Schema.Union([
@@ -467,12 +479,14 @@ export const UpdateResponse = Schema.StructWithRest(
 		isSuspended: Schema.Boolean,
 		hasPassword: Schema.optionalKey(Schema.Boolean),
 		hasSecurityVerificationMethod: Schema.optionalKey(Schema.Boolean),
+		hasPrimaryEmail: Schema.optionalKey(Schema.Boolean),
+		hasPrimaryPhone: Schema.optionalKey(Schema.Boolean),
 		ssoIdentities: Schema.optionalKey(
 			Schema.Array(
 				Schema.StructWithRest(
 					Schema.Struct({
 						tenantId: Schema.String.check(
-							Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+							Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 						),
 						id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 							Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
@@ -535,15 +549,23 @@ export const UpdateCustomDataResponse = Schema.Record(Schema.String, Schema.Json
 })
 
 export type ListLogtoConfigsResponse = {
-	readonly mfa: { readonly enabled?: boolean; readonly skipped: boolean; readonly skipMfaOnSignIn: boolean } & {
-		readonly [x: string]: Schema.Json
-	}
+	readonly mfa: {
+		readonly enabled?: boolean
+		readonly skipped: boolean
+		readonly skipMfaOnSignIn: boolean
+		readonly required: boolean
+	} & { readonly [x: string]: Schema.Json }
 	readonly passkeySignIn: { readonly skipped: boolean } & { readonly [x: string]: Schema.Json }
 } & { readonly [x: string]: Schema.Json }
 export const ListLogtoConfigsResponse = Schema.StructWithRest(
 	Schema.Struct({
 		mfa: Schema.StructWithRest(
-			Schema.Struct({ enabled: Schema.optionalKey(Schema.Boolean), skipped: Schema.Boolean, skipMfaOnSignIn: Schema.Boolean }),
+			Schema.Struct({
+				enabled: Schema.optionalKey(Schema.Boolean),
+				skipped: Schema.Boolean,
+				skipMfaOnSignIn: Schema.Boolean,
+				required: Schema.Boolean,
+			}),
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 		),
 		passkeySignIn: Schema.StructWithRest(Schema.Struct({ skipped: Schema.Boolean }), [
@@ -557,6 +579,7 @@ export type UpdateLogtoConfigsPayload = {
 	readonly mfa?: {
 		readonly enabled?: boolean
 		readonly skipped?: boolean
+		readonly required?: boolean
 		readonly additionalBindingSuggestionSkipped?: boolean
 		readonly skipMfaOnSignIn?: boolean
 	} & { readonly [x: string]: Schema.Json }
@@ -570,6 +593,12 @@ export const UpdateLogtoConfigsPayload = Schema.StructWithRest(
 					enabled: Schema.optionalKey(Schema.Boolean.annotate({ description: 'Set whether MFA is enabled for the user.' })),
 					skipped: Schema.optionalKey(
 						Schema.Boolean.annotate({ description: 'Set whether the user is marked as having skipped MFA binding.' })
+					),
+					required: Schema.optionalKey(
+						Schema.Boolean.annotate({
+							description:
+								'Set whether the user is required to set up MFA. When enabled, the user cannot skip the MFA binding flow during sign-in.',
+						})
 					),
 					additionalBindingSuggestionSkipped: Schema.optionalKey(Schema.Boolean),
 					skipMfaOnSignIn: Schema.optionalKey(
@@ -599,15 +628,23 @@ export const UpdateLogtoConfigsPayload = Schema.StructWithRest(
 )
 
 export type UpdateLogtoConfigsResponse = {
-	readonly mfa: { readonly enabled?: boolean; readonly skipped: boolean; readonly skipMfaOnSignIn: boolean } & {
-		readonly [x: string]: Schema.Json
-	}
+	readonly mfa: {
+		readonly enabled?: boolean
+		readonly skipped: boolean
+		readonly skipMfaOnSignIn: boolean
+		readonly required: boolean
+	} & { readonly [x: string]: Schema.Json }
 	readonly passkeySignIn: { readonly skipped: boolean } & { readonly [x: string]: Schema.Json }
 } & { readonly [x: string]: Schema.Json }
 export const UpdateLogtoConfigsResponse = Schema.StructWithRest(
 	Schema.Struct({
 		mfa: Schema.StructWithRest(
-			Schema.Struct({ enabled: Schema.optionalKey(Schema.Boolean), skipped: Schema.Boolean, skipMfaOnSignIn: Schema.Boolean }),
+			Schema.Struct({
+				enabled: Schema.optionalKey(Schema.Boolean),
+				skipped: Schema.Boolean,
+				skipMfaOnSignIn: Schema.Boolean,
+				required: Schema.Boolean,
+			}),
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 		),
 		passkeySignIn: Schema.StructWithRest(Schema.Struct({ skipped: Schema.Boolean }), [
@@ -730,9 +767,11 @@ export type ListParams = {
 	readonly page?: number
 	readonly page_size?: number
 	readonly search_params?: SearchParams
+	readonly includePasswordHash?: string
 	readonly identityType?: 'social' | 'sso'
 	readonly identityProvider?: string
 	readonly identityId?: string
+	readonly customData?: ReadonlyArray<string>
 }
 export const ListParams = Schema.Struct({
 	page: Schema.optionalKey(
@@ -746,9 +785,11 @@ export const ListParams = Schema.Struct({
 			.check(Schema.isGreaterThanOrEqualTo(1).annotate({ expected: 'a value greater than or equal to 1' }))
 	),
 	search_params: Schema.optionalKey(SearchParams),
+	includePasswordHash: Schema.optionalKey(Schema.String),
 	identityType: Schema.optionalKey(Schema.Literals(['social', 'sso'])),
 	identityProvider: Schema.optionalKey(Schema.String),
 	identityId: Schema.optionalKey(Schema.String),
+	customData: Schema.optionalKey(Schema.Array(Schema.String)),
 })
 
 export type ListResponse = ReadonlyArray<
@@ -794,6 +835,8 @@ export type ListResponse = ReadonlyArray<
 		readonly isSuspended: boolean
 		readonly hasPassword?: boolean
 		readonly hasSecurityVerificationMethod?: boolean
+		readonly hasPrimaryEmail?: boolean
+		readonly hasPrimaryPhone?: boolean
 		readonly ssoIdentities?: ReadonlyArray<
 			{
 				readonly tenantId: string
@@ -887,7 +930,7 @@ export const ListResponse = Schema.Array(
 				[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 			),
 			applicationId: Schema.Union([
-				Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+				Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 				Schema.Null,
 			]),
 			cimdClientId: Schema.Union([
@@ -900,12 +943,14 @@ export const ListResponse = Schema.Array(
 			isSuspended: Schema.Boolean,
 			hasPassword: Schema.optionalKey(Schema.Boolean),
 			hasSecurityVerificationMethod: Schema.optionalKey(Schema.Boolean),
+			hasPrimaryEmail: Schema.optionalKey(Schema.Boolean),
+			hasPrimaryPhone: Schema.optionalKey(Schema.Boolean),
 			ssoIdentities: Schema.optionalKey(
 				Schema.Array(
 					Schema.StructWithRest(
 						Schema.Struct({
 							tenantId: Schema.String.check(
-								Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+								Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 							),
 							id: Schema.String.check(
 								Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
@@ -936,13 +981,19 @@ export const ListResponse = Schema.Array(
 				Schema.Union([
 					Schema.String.check(Schema.isMaxCodePoints(256).annotate({ expected: 'a string with at most 256 code points' })),
 					Schema.Null,
-				])
+				]).annotate({
+					description:
+						'The hashed password of the user. Present when `includePasswordHash` is truthy, the caller has the `all` scope, and the request is not read-only. `null` if the user has no password set.',
+				})
 			),
 			passwordAlgorithm: Schema.optionalKey(
 				Schema.Union(
 					[Schema.Literals(['Argon2i', 'Argon2id', 'Argon2d', 'SHA1', 'SHA256', 'MD5', 'Bcrypt', 'Legacy']), Schema.Null],
 					{ mode: 'oneOf' }
-				)
+				).annotate({
+					description:
+						'The algorithm used to hash the password. Present when `includePasswordHash` is truthy, the caller has the `all` scope, and the request is not read-only. `null` if the user has no password set.',
+				})
 			),
 		}),
 		[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
@@ -1006,8 +1057,14 @@ export const CreatePayload = Schema.StructWithRest(
 				description: 'Primary email address for the user. It should be unique across all users.',
 				format: 'regex',
 			}).check(
-				Schema.isPattern(new RegExp('^\\S+@\\S+\\.\\S+$', 'u')).annotate({
-					expected: 'a string matching the RegExp ^\\S+@\\S+\\.\\S+$',
+				Schema.isPattern(
+					new RegExp(
+						'^[^\\s\\p{Cc}"(),:;<>@[\\\\\\]]+@[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+(?:\\.[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+)+$',
+						'u'
+					)
+				).annotate({
+					expected:
+						'a string matching the RegExp ^[^\\s\\p{Cc}"(),:;<>@[\\\\\\]]+@[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+(?:\\.[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+)+$',
 				})
 			)
 		),
@@ -1024,7 +1081,7 @@ export const CreatePayload = Schema.StructWithRest(
 		passwordDigest: Schema.optionalKey(
 			Schema.String.annotate({
 				description:
-					"In case you already have the password digests and not the passwords, you can use them for the newly created user via this property. The algorithm can be specified using the `passwordAlgorithm` property. For `Legacy`, pass a JSON string in the format `[algorithm, args, encryptedPassword]`, where `args` is a string array that MUST contain an `@` placeholder, which will be replaced by the plain text password at runtime. For PBKDF2 under `Legacy`, `args` is expected to be in the order `[salt, iterations, keylen, digest, '@']`. The salt supports a plain string or a `hex:`-prefixed hex string (for binary salt bytes).",
+					'In case you already have the password digests and not the passwords, you can use them for the newly created user via this property. The algorithm can be specified using the `passwordAlgorithm` property. For `Legacy`, pass a JSON string in the format `[algorithm, args, encryptedPassword]`, where `args` is a string array that MUST contain an `@` placeholder, which will be replaced by the plain text password at runtime. For PBKDF2 under `Legacy`, `args` is expected to be in the order `[salt, iterations, keylen, digest, \'@\']`. The salt supports a plain string or a `hex:`-prefixed hex string (for binary salt bytes). `keylen` must be at most 64, and `iterations` multiplied by the number of digest-sized blocks in the key (`keylen` divided by the digest output length, rounded up) must be at most 2,000,000. For SHA-crypt under `Legacy`, use `sha256-crypt` or `sha512-crypt` and pass the complete stored crypt string as `encryptedPassword`, e.g. `["sha512-crypt", ["@"], "$6$rounds=656000$salt$checksum"]`. The `rounds` value, when present, must be between 1,000 and 1,000,000; omitting it uses 5,000. For `Argon2i`, `Argon2id` and `Argon2d`, the digest must be `$argon2i$`, `$argon2id$` or `$argon2d$` followed by `v=19$m=<memory>,t=<iterations>,p=<parallelism>$<salt>$<hash>`, with `m` at most 131,072 (KiB), `m` multiplied by `t` at most 1,048,576, and `p` at most 255. For `Bcrypt`, the cost must be at most 14.',
 			}).check(Schema.isMaxCodePoints(256).annotate({ expected: 'a string with at most 256 code points' }))
 		),
 		passwordAlgorithm: Schema.optionalKey(
@@ -1117,6 +1174,8 @@ export type CreateResponse = {
 	readonly isSuspended: boolean
 	readonly hasPassword?: boolean
 	readonly hasSecurityVerificationMethod?: boolean
+	readonly hasPrimaryEmail?: boolean
+	readonly hasPrimaryPhone?: boolean
 	readonly ssoIdentities?: ReadonlyArray<
 		{
 			readonly tenantId: string
@@ -1206,7 +1265,7 @@ export const CreateResponse = Schema.StructWithRest(
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 		),
 		applicationId: Schema.Union([
-			Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+			Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 			Schema.Null,
 		]),
 		cimdClientId: Schema.Union([
@@ -1219,12 +1278,14 @@ export const CreateResponse = Schema.StructWithRest(
 		isSuspended: Schema.Boolean,
 		hasPassword: Schema.optionalKey(Schema.Boolean),
 		hasSecurityVerificationMethod: Schema.optionalKey(Schema.Boolean),
+		hasPrimaryEmail: Schema.optionalKey(Schema.Boolean),
+		hasPrimaryPhone: Schema.optionalKey(Schema.Boolean),
 		ssoIdentities: Schema.optionalKey(
 			Schema.Array(
 				Schema.StructWithRest(
 					Schema.Struct({
 						tenantId: Schema.String.check(
-							Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+							Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 						),
 						id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 							Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
@@ -1318,6 +1379,8 @@ export type UpdatePasswordResponse = {
 	readonly isSuspended: boolean
 	readonly hasPassword?: boolean
 	readonly hasSecurityVerificationMethod?: boolean
+	readonly hasPrimaryEmail?: boolean
+	readonly hasPrimaryPhone?: boolean
 	readonly ssoIdentities?: ReadonlyArray<
 		{
 			readonly tenantId: string
@@ -1407,7 +1470,7 @@ export const UpdatePasswordResponse = Schema.StructWithRest(
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 		),
 		applicationId: Schema.Union([
-			Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+			Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 			Schema.Null,
 		]),
 		cimdClientId: Schema.Union([
@@ -1420,12 +1483,14 @@ export const UpdatePasswordResponse = Schema.StructWithRest(
 		isSuspended: Schema.Boolean,
 		hasPassword: Schema.optionalKey(Schema.Boolean),
 		hasSecurityVerificationMethod: Schema.optionalKey(Schema.Boolean),
+		hasPrimaryEmail: Schema.optionalKey(Schema.Boolean),
+		hasPrimaryPhone: Schema.optionalKey(Schema.Boolean),
 		ssoIdentities: Schema.optionalKey(
 			Schema.Array(
 				Schema.StructWithRest(
 					Schema.Struct({
 						tenantId: Schema.String.check(
-							Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+							Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 						),
 						id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 							Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
@@ -1515,6 +1580,8 @@ export type UpdatePasswordExpirationResponse = {
 	readonly isSuspended: boolean
 	readonly hasPassword?: boolean
 	readonly hasSecurityVerificationMethod?: boolean
+	readonly hasPrimaryEmail?: boolean
+	readonly hasPrimaryPhone?: boolean
 	readonly ssoIdentities?: ReadonlyArray<
 		{
 			readonly tenantId: string
@@ -1604,7 +1671,7 @@ export const UpdatePasswordExpirationResponse = Schema.StructWithRest(
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 		),
 		applicationId: Schema.Union([
-			Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+			Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 			Schema.Null,
 		]),
 		cimdClientId: Schema.Union([
@@ -1617,12 +1684,14 @@ export const UpdatePasswordExpirationResponse = Schema.StructWithRest(
 		isSuspended: Schema.Boolean,
 		hasPassword: Schema.optionalKey(Schema.Boolean),
 		hasSecurityVerificationMethod: Schema.optionalKey(Schema.Boolean),
+		hasPrimaryEmail: Schema.optionalKey(Schema.Boolean),
+		hasPrimaryPhone: Schema.optionalKey(Schema.Boolean),
 		ssoIdentities: Schema.optionalKey(
 			Schema.Array(
 				Schema.StructWithRest(
 					Schema.Struct({
 						tenantId: Schema.String.check(
-							Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+							Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 						),
 						id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 							Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
@@ -1727,6 +1796,8 @@ export type UpdateIsSuspendedResponse = {
 	readonly isSuspended: boolean
 	readonly hasPassword?: boolean
 	readonly hasSecurityVerificationMethod?: boolean
+	readonly hasPrimaryEmail?: boolean
+	readonly hasPrimaryPhone?: boolean
 	readonly ssoIdentities?: ReadonlyArray<
 		{
 			readonly tenantId: string
@@ -1816,7 +1887,7 @@ export const UpdateIsSuspendedResponse = Schema.StructWithRest(
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 		),
 		applicationId: Schema.Union([
-			Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+			Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 			Schema.Null,
 		]),
 		cimdClientId: Schema.Union([
@@ -1829,12 +1900,14 @@ export const UpdateIsSuspendedResponse = Schema.StructWithRest(
 		isSuspended: Schema.Boolean,
 		hasPassword: Schema.optionalKey(Schema.Boolean),
 		hasSecurityVerificationMethod: Schema.optionalKey(Schema.Boolean),
+		hasPrimaryEmail: Schema.optionalKey(Schema.Boolean),
+		hasPrimaryPhone: Schema.optionalKey(Schema.Boolean),
 		ssoIdentities: Schema.optionalKey(
 			Schema.Array(
 				Schema.StructWithRest(
 					Schema.Struct({
 						tenantId: Schema.String.check(
-							Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+							Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 						),
 						id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 							Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
@@ -1904,9 +1977,9 @@ export type ListRolesResponse = ReadonlyArray<
 export const ListRolesResponse = Schema.Array(
 	Schema.StructWithRest(
 		Schema.Struct({
-			tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+			tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 			id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
-				Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+				Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 			),
 			name: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 				Schema.isMaxCodePoints(128).annotate({ expected: 'a string with at most 128 code points' })
@@ -2006,7 +2079,7 @@ export const GetIdentityResponse = Schema.StructWithRest(
 			Schema.StructWithRest(
 				Schema.Struct({
 					tenantId: Schema.String.check(
-						Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+						Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 					),
 					id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 						Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
@@ -2133,6 +2206,8 @@ export type DeleteIdentityResponse = {
 	readonly isSuspended: boolean
 	readonly hasPassword?: boolean
 	readonly hasSecurityVerificationMethod?: boolean
+	readonly hasPrimaryEmail?: boolean
+	readonly hasPrimaryPhone?: boolean
 	readonly ssoIdentities?: ReadonlyArray<
 		{
 			readonly tenantId: string
@@ -2220,7 +2295,7 @@ export const DeleteIdentityResponse = Schema.StructWithRest(
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 		),
 		applicationId: Schema.Union([
-			Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+			Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 			Schema.Null,
 		]),
 		cimdClientId: Schema.Union([
@@ -2233,12 +2308,14 @@ export const DeleteIdentityResponse = Schema.StructWithRest(
 		isSuspended: Schema.Boolean,
 		hasPassword: Schema.optionalKey(Schema.Boolean),
 		hasSecurityVerificationMethod: Schema.optionalKey(Schema.Boolean),
+		hasPrimaryEmail: Schema.optionalKey(Schema.Boolean),
+		hasPrimaryPhone: Schema.optionalKey(Schema.Boolean),
 		ssoIdentities: Schema.optionalKey(
 			Schema.Array(
 				Schema.StructWithRest(
 					Schema.Struct({
 						tenantId: Schema.String.check(
-							Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+							Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 						),
 						id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 							Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
@@ -2327,9 +2404,9 @@ export type ListOrganizationsResponse = ReadonlyArray<
 export const ListOrganizationsResponse = Schema.Array(
 	Schema.StructWithRest(
 		Schema.Struct({
-			tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+			tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 			id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
-				Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+				Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 			),
 			name: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 				Schema.isMaxCodePoints(128).annotate({ expected: 'a string with at most 128 code points' })
@@ -2433,6 +2510,9 @@ export const ListGrantsResponse = Schema.StructWithRest(
 	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 )
 
+export type ListMfaVerificationsParams = { readonly includeWebAuthnCredentials?: string }
+export const ListMfaVerificationsParams = Schema.Struct({ includeWebAuthnCredentials: Schema.optionalKey(Schema.String) })
+
 export type ListMfaVerificationsResponse = ReadonlyArray<
 	{
 		readonly id: string
@@ -2442,6 +2522,11 @@ export type ListMfaVerificationsResponse = ReadonlyArray<
 		readonly agent?: string
 		readonly name?: string
 		readonly remainCodes?: number
+		readonly rpId?: string
+		readonly credentialId?: string
+		readonly publicKey?: string
+		readonly transports?: ReadonlyArray<'usb' | 'nfc' | 'ble' | 'internal' | 'cable' | 'hybrid' | 'smart-card'>
+		readonly counter?: number
 	} & { readonly [x: string]: Schema.Json }
 >
 export const ListMfaVerificationsResponse = Schema.Array(
@@ -2454,6 +2539,36 @@ export const ListMfaVerificationsResponse = Schema.Array(
 			agent: Schema.optionalKey(Schema.String),
 			name: Schema.optionalKey(Schema.String),
 			remainCodes: Schema.optionalKey(Schema.Number.check(Schema.isFinite().annotate({ expected: 'a finite number' }))),
+			rpId: Schema.optionalKey(
+				Schema.String.annotate({
+					description:
+						'The relying party ID the WebAuthn credential was registered for. Present for WebAuthn verifications when `includeWebAuthnCredentials` is truthy and the caller has the `all` scope. Absent for credentials registered before it was recorded and not used to sign in since; such a credential is bound to the domain that served the sign-in page at registration, which may not be the current custom domain.',
+				})
+			),
+			credentialId: Schema.optionalKey(
+				Schema.String.annotate({
+					description:
+						"The base64url-encoded WebAuthn credential ID. Present for WebAuthn verifications when `includeWebAuthnCredentials` is truthy and the caller has the `all` scope. The credential's `userHandle` is the UTF-8 bytes of the path `userId`.",
+				})
+			),
+			publicKey: Schema.optionalKey(
+				Schema.String.annotate({
+					description:
+						'The base64url-encoded COSE public key of the WebAuthn credential. Present for WebAuthn verifications when `includeWebAuthnCredentials` is truthy and the caller has the `all` scope.',
+				})
+			),
+			transports: Schema.optionalKey(
+				Schema.Array(Schema.Literals(['usb', 'nfc', 'ble', 'internal', 'cable', 'hybrid', 'smart-card'])).annotate({
+					description:
+						'The transports the authenticator reported at registration. Present for WebAuthn verifications when `includeWebAuthnCredentials` is truthy and the caller has the `all` scope.',
+				})
+			),
+			counter: Schema.optionalKey(
+				Schema.Number.annotate({
+					description:
+						'The last WebAuthn signature counter (`signCount`) seen for the credential. Present for WebAuthn verifications when `includeWebAuthnCredentials` is truthy and the caller has the `all` scope.',
+				}).check(Schema.isFinite().annotate({ expected: 'a finite number' }))
+			),
 		}),
 		[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 	)
@@ -2462,6 +2577,8 @@ export const ListMfaVerificationsResponse = Schema.Array(
 export type CreateMfaVerificationPayload =
 	| ({ readonly type: string; readonly secret?: string } & { readonly [x: string]: Schema.Json })
 	| ({ readonly type: string; readonly codes?: ReadonlyArray<string> } & { readonly [x: string]: Schema.Json })
+	| ({ readonly type: string } & { readonly [x: string]: Schema.Json })
+	| ({ readonly type: string } & { readonly [x: string]: Schema.Json })
 	| ({ readonly type: string; readonly secret?: string } & { readonly [x: string]: Schema.Json })
 	| ({ readonly type: string; readonly codes?: ReadonlyArray<string> } & { readonly [x: string]: Schema.Json })
 export const CreateMfaVerificationPayload = Schema.Union(
@@ -2477,6 +2594,12 @@ export const CreateMfaVerificationPayload = Schema.Union(
 			}),
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 		),
+		Schema.StructWithRest(Schema.Struct({ type: Schema.String.annotate({ format: '"EmailVerificationCode"' }) }), [
+			Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' })),
+		]),
+		Schema.StructWithRest(Schema.Struct({ type: Schema.String.annotate({ format: '"PhoneVerificationCode"' }) }), [
+			Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' })),
+		]),
 		Schema.StructWithRest(
 			Schema.Struct({
 				type: Schema.String.annotate({ description: 'The type of MFA verification to create.' }),
@@ -2507,6 +2630,8 @@ export const CreateMfaVerificationPayload = Schema.Union(
 export type CreateMfaVerificationResponse =
 	| ({ readonly type: string; readonly secret: string; readonly secretQrCode: string } & { readonly [x: string]: Schema.Json })
 	| ({ readonly type: string; readonly codes: ReadonlyArray<string> } & { readonly [x: string]: Schema.Json })
+	| ({ readonly type: string; readonly id: string; readonly createdAt: string } & { readonly [x: string]: Schema.Json })
+	| ({ readonly type: string; readonly id: string; readonly createdAt: string } & { readonly [x: string]: Schema.Json })
 export const CreateMfaVerificationResponse = Schema.Union(
 	[
 		Schema.StructWithRest(
@@ -2515,6 +2640,22 @@ export const CreateMfaVerificationResponse = Schema.Union(
 		),
 		Schema.StructWithRest(
 			Schema.Struct({ type: Schema.String.annotate({ format: '"BackupCode"' }), codes: Schema.Array(Schema.String) }),
+			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+		),
+		Schema.StructWithRest(
+			Schema.Struct({
+				type: Schema.String.annotate({ format: '"EmailVerificationCode"' }),
+				id: Schema.String,
+				createdAt: Schema.String,
+			}),
+			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+		),
+		Schema.StructWithRest(
+			Schema.Struct({
+				type: Schema.String.annotate({ format: '"PhoneVerificationCode"' }),
+				id: Schema.String,
+				createdAt: Schema.String,
+			}),
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 		),
 	],
@@ -2534,7 +2675,7 @@ export type ListPersonalAccessTokensResponse = ReadonlyArray<
 export const ListPersonalAccessTokensResponse = Schema.Array(
 	Schema.StructWithRest(
 		Schema.Struct({
-			tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+			tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 			userId: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 				Schema.isMaxCodePoints(128).annotate({ expected: 'a string with at most 128 code points' })
 			),
@@ -2578,7 +2719,7 @@ export type CreatePersonalAccessTokenResponse = {
 } & { readonly [x: string]: Schema.Json }
 export const CreatePersonalAccessTokenResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		userId: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(128).annotate({ expected: 'a string with at most 128 code points' })
 		),
@@ -2617,7 +2758,7 @@ export type UpdatePersonalAccessTokenNameResponse = {
 } & { readonly [x: string]: Schema.Json }
 export const UpdatePersonalAccessTokenNameResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		userId: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(128).annotate({ expected: 'a string with at most 128 code points' })
 		),
@@ -2653,7 +2794,7 @@ export type UpdatePersonalAccessTokenResponse = {
 } & { readonly [x: string]: Schema.Json }
 export const UpdatePersonalAccessTokenResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		userId: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(128).annotate({ expected: 'a string with at most 128 code points' })
 		),
@@ -2712,7 +2853,7 @@ export const GetSsoIdentityResponse = Schema.StructWithRest(
 	Schema.Struct({
 		ssoIdentity: Schema.StructWithRest(
 			Schema.Struct({
-				tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+				tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 				id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 					Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
 				),
@@ -2740,7 +2881,7 @@ export const GetSsoIdentityResponse = Schema.StructWithRest(
 			Schema.StructWithRest(
 				Schema.Struct({
 					tenantId: Schema.String.check(
-						Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+						Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 					),
 					id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 						Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
@@ -2857,7 +2998,7 @@ export const ListAllIdentitiesResponse = Schema.StructWithRest(
 						Schema.StructWithRest(
 							Schema.Struct({
 								tenantId: Schema.String.check(
-									Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+									Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 								),
 								id: Schema.String.check(
 									Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
@@ -2897,7 +3038,7 @@ export const ListAllIdentitiesResponse = Schema.StructWithRest(
 					ssoIdentity: Schema.StructWithRest(
 						Schema.Struct({
 							tenantId: Schema.String.check(
-								Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+								Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 							),
 							id: Schema.String.check(
 								Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
@@ -2926,7 +3067,7 @@ export const ListAllIdentitiesResponse = Schema.StructWithRest(
 						Schema.StructWithRest(
 							Schema.Struct({
 								tenantId: Schema.String.check(
-									Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+									Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 								),
 								id: Schema.String.check(
 									Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
@@ -3127,6 +3268,11 @@ export type ListSessionsResponse = {
 									}
 									readonly oneTimeTokenContext?: {
 										readonly jitOrganizationIds?: ReadonlyArray<string>
+										readonly jitOrganizationRoles?: ReadonlyArray<
+											{ readonly organizationId: string; readonly organizationRoleIds: ReadonlyArray<string> } & {
+												readonly [x: string]: Schema.Json
+											}
+										>
 										readonly interactionEvent?: 'SignIn' | 'Register' | 'ForgotPassword'
 									} & { readonly [x: string]: Schema.Json }
 							  } & { readonly [x: string]: Schema.Json })
@@ -3412,6 +3558,22 @@ export const ListSessionsResponse = Schema.StructWithRest(
 														Schema.StructWithRest(
 															Schema.Struct({
 																jitOrganizationIds: Schema.optionalKey(Schema.Array(Schema.String)),
+																jitOrganizationRoles: Schema.optionalKey(
+																	Schema.Array(
+																		Schema.StructWithRest(
+																			Schema.Struct({
+																				organizationId: Schema.String,
+																				organizationRoleIds: Schema.Array(Schema.String),
+																			}),
+																			[
+																				Schema.Record(
+																					Schema.String,
+																					Schema.Json.annotate({ expected: 'JSON value' })
+																				),
+																			]
+																		)
+																	)
+																),
 																interactionEvent: Schema.optionalKey(
 																	Schema.Literals(['SignIn', 'Register', 'ForgotPassword'])
 																),
@@ -3607,6 +3769,11 @@ export type GetSessionResponse = {
 							readonly identifier: { readonly type: string; readonly value: string } & { readonly [x: string]: Schema.Json }
 							readonly oneTimeTokenContext?: {
 								readonly jitOrganizationIds?: ReadonlyArray<string>
+								readonly jitOrganizationRoles?: ReadonlyArray<
+									{ readonly organizationId: string; readonly organizationRoleIds: ReadonlyArray<string> } & {
+										readonly [x: string]: Schema.Json
+									}
+								>
 								readonly interactionEvent?: 'SignIn' | 'Register' | 'ForgotPassword'
 							} & { readonly [x: string]: Schema.Json }
 					  } & { readonly [x: string]: Schema.Json })
@@ -3868,6 +4035,22 @@ export const GetSessionResponse = Schema.StructWithRest(
 											Schema.StructWithRest(
 												Schema.Struct({
 													jitOrganizationIds: Schema.optionalKey(Schema.Array(Schema.String)),
+													jitOrganizationRoles: Schema.optionalKey(
+														Schema.Array(
+															Schema.StructWithRest(
+																Schema.Struct({
+																	organizationId: Schema.String,
+																	organizationRoleIds: Schema.Array(Schema.String),
+																}),
+																[
+																	Schema.Record(
+																		Schema.String,
+																		Schema.Json.annotate({ expected: 'JSON value' })
+																	),
+																]
+															)
+														)
+													),
 													interactionEvent: Schema.optionalKey(
 														Schema.Literals(['SignIn', 'Register', 'ForgotPassword'])
 													),

@@ -443,6 +443,11 @@ export type GetJwtCustomizerResponse =
 								}
 								readonly oneTimeTokenContext?: {
 									readonly jitOrganizationIds?: ReadonlyArray<string>
+									readonly jitOrganizationRoles?: ReadonlyArray<
+										{ readonly organizationId: string; readonly organizationRoleIds: ReadonlyArray<string> } & {
+											readonly [x: string]: Schema.Json
+										}
+									>
 									readonly interactionEvent?: 'SignIn' | 'Register' | 'ForgotPassword'
 								} & { readonly [x: string]: Schema.Json }
 						  } & { readonly [x: string]: Schema.Json })
@@ -758,7 +763,7 @@ export const GetJwtCustomizerResponse = Schema.Union(
 									applicationId: Schema.optionalKey(
 										Schema.Union([
 											Schema.String.check(
-												Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+												Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 											),
 											Schema.Null,
 										])
@@ -820,8 +825,8 @@ export const GetJwtCustomizerResponse = Schema.Union(
 													id: Schema.String.check(
 														Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
 													).check(
-														Schema.isMaxCodePoints(21).annotate({
-															expected: 'a string with at most 21 code points',
+														Schema.isMaxCodePoints(64).annotate({
+															expected: 'a string with at most 64 code points',
 														})
 													),
 													name: Schema.String.check(
@@ -872,8 +877,8 @@ export const GetJwtCustomizerResponse = Schema.Union(
 																resource: Schema.StructWithRest(
 																	Schema.Struct({
 																		tenantId: Schema.String.check(
-																			Schema.isMaxCodePoints(21).annotate({
-																				expected: 'a string with at most 21 code points',
+																			Schema.isMaxCodePoints(64).annotate({
+																				expected: 'a string with at most 64 code points',
 																			})
 																		),
 																		id: Schema.String.check(
@@ -923,8 +928,8 @@ export const GetJwtCustomizerResponse = Schema.Union(
 													id: Schema.String.check(
 														Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
 													).check(
-														Schema.isMaxCodePoints(21).annotate({
-															expected: 'a string with at most 21 code points',
+														Schema.isMaxCodePoints(64).annotate({
+															expected: 'a string with at most 64 code points',
 														})
 													),
 													name: Schema.String.check(
@@ -1258,6 +1263,26 @@ export const GetJwtCustomizerResponse = Schema.Union(
 																			jitOrganizationIds: Schema.optionalKey(
 																				Schema.Array(Schema.String)
 																			),
+																			jitOrganizationRoles: Schema.optionalKey(
+																				Schema.Array(
+																					Schema.StructWithRest(
+																						Schema.Struct({
+																							organizationId: Schema.String,
+																							organizationRoleIds: Schema.Array(
+																								Schema.String
+																							),
+																						}),
+																						[
+																							Schema.Record(
+																								Schema.String,
+																								Schema.Json.annotate({
+																									expected: 'JSON value',
+																								})
+																							),
+																						]
+																					)
+																				)
+																			),
 																			interactionEvent: Schema.optionalKey(
 																				Schema.Literals(['SignIn', 'Register', 'ForgotPassword'])
 																			),
@@ -1307,14 +1332,14 @@ export const GetJwtCustomizerResponse = Schema.Union(
 									Schema.Struct({
 										tenantId: Schema.optionalKey(
 											Schema.String.check(
-												Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+												Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 											)
 										),
 										id: Schema.optionalKey(
 											Schema.String.check(
 												Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
 											).check(
-												Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+												Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 											)
 										),
 										name: Schema.optionalKey(
@@ -1513,7 +1538,7 @@ export const GetJwtCustomizerResponse = Schema.Union(
 											Schema.String.check(
 												Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
 											).check(
-												Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+												Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 											)
 										),
 										name: Schema.optionalKey(
@@ -1580,14 +1605,14 @@ export const GetJwtCustomizerResponse = Schema.Union(
 									Schema.Struct({
 										tenantId: Schema.optionalKey(
 											Schema.String.check(
-												Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+												Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 											)
 										),
 										id: Schema.optionalKey(
 											Schema.String.check(
 												Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
 											).check(
-												Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+												Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 											)
 										),
 										name: Schema.optionalKey(
@@ -2087,6 +2112,11 @@ export type UpsertJwtCustomizerResponse200 =
 								}
 								readonly oneTimeTokenContext?: {
 									readonly jitOrganizationIds?: ReadonlyArray<string>
+									readonly jitOrganizationRoles?: ReadonlyArray<
+										{ readonly organizationId: string; readonly organizationRoleIds: ReadonlyArray<string> } & {
+											readonly [x: string]: Schema.Json
+										}
+									>
 									readonly interactionEvent?: 'SignIn' | 'Register' | 'ForgotPassword'
 								} & { readonly [x: string]: Schema.Json }
 						  } & { readonly [x: string]: Schema.Json })
@@ -2402,7 +2432,7 @@ export const UpsertJwtCustomizerResponse200 = Schema.Union(
 									applicationId: Schema.optionalKey(
 										Schema.Union([
 											Schema.String.check(
-												Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+												Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 											),
 											Schema.Null,
 										])
@@ -2464,8 +2494,8 @@ export const UpsertJwtCustomizerResponse200 = Schema.Union(
 													id: Schema.String.check(
 														Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
 													).check(
-														Schema.isMaxCodePoints(21).annotate({
-															expected: 'a string with at most 21 code points',
+														Schema.isMaxCodePoints(64).annotate({
+															expected: 'a string with at most 64 code points',
 														})
 													),
 													name: Schema.String.check(
@@ -2516,8 +2546,8 @@ export const UpsertJwtCustomizerResponse200 = Schema.Union(
 																resource: Schema.StructWithRest(
 																	Schema.Struct({
 																		tenantId: Schema.String.check(
-																			Schema.isMaxCodePoints(21).annotate({
-																				expected: 'a string with at most 21 code points',
+																			Schema.isMaxCodePoints(64).annotate({
+																				expected: 'a string with at most 64 code points',
 																			})
 																		),
 																		id: Schema.String.check(
@@ -2567,8 +2597,8 @@ export const UpsertJwtCustomizerResponse200 = Schema.Union(
 													id: Schema.String.check(
 														Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
 													).check(
-														Schema.isMaxCodePoints(21).annotate({
-															expected: 'a string with at most 21 code points',
+														Schema.isMaxCodePoints(64).annotate({
+															expected: 'a string with at most 64 code points',
 														})
 													),
 													name: Schema.String.check(
@@ -2902,6 +2932,26 @@ export const UpsertJwtCustomizerResponse200 = Schema.Union(
 																			jitOrganizationIds: Schema.optionalKey(
 																				Schema.Array(Schema.String)
 																			),
+																			jitOrganizationRoles: Schema.optionalKey(
+																				Schema.Array(
+																					Schema.StructWithRest(
+																						Schema.Struct({
+																							organizationId: Schema.String,
+																							organizationRoleIds: Schema.Array(
+																								Schema.String
+																							),
+																						}),
+																						[
+																							Schema.Record(
+																								Schema.String,
+																								Schema.Json.annotate({
+																									expected: 'JSON value',
+																								})
+																							),
+																						]
+																					)
+																				)
+																			),
 																			interactionEvent: Schema.optionalKey(
 																				Schema.Literals(['SignIn', 'Register', 'ForgotPassword'])
 																			),
@@ -2951,14 +3001,14 @@ export const UpsertJwtCustomizerResponse200 = Schema.Union(
 									Schema.Struct({
 										tenantId: Schema.optionalKey(
 											Schema.String.check(
-												Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+												Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 											)
 										),
 										id: Schema.optionalKey(
 											Schema.String.check(
 												Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
 											).check(
-												Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+												Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 											)
 										),
 										name: Schema.optionalKey(
@@ -3157,7 +3207,7 @@ export const UpsertJwtCustomizerResponse200 = Schema.Union(
 											Schema.String.check(
 												Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
 											).check(
-												Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+												Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 											)
 										),
 										name: Schema.optionalKey(
@@ -3224,14 +3274,14 @@ export const UpsertJwtCustomizerResponse200 = Schema.Union(
 									Schema.Struct({
 										tenantId: Schema.optionalKey(
 											Schema.String.check(
-												Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+												Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 											)
 										),
 										id: Schema.optionalKey(
 											Schema.String.check(
 												Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
 											).check(
-												Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+												Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 											)
 										),
 										name: Schema.optionalKey(
@@ -3683,6 +3733,11 @@ export type UpsertJwtCustomizerResponse201 =
 								}
 								readonly oneTimeTokenContext?: {
 									readonly jitOrganizationIds?: ReadonlyArray<string>
+									readonly jitOrganizationRoles?: ReadonlyArray<
+										{ readonly organizationId: string; readonly organizationRoleIds: ReadonlyArray<string> } & {
+											readonly [x: string]: Schema.Json
+										}
+									>
 									readonly interactionEvent?: 'SignIn' | 'Register' | 'ForgotPassword'
 								} & { readonly [x: string]: Schema.Json }
 						  } & { readonly [x: string]: Schema.Json })
@@ -3998,7 +4053,7 @@ export const UpsertJwtCustomizerResponse201 = Schema.Union(
 									applicationId: Schema.optionalKey(
 										Schema.Union([
 											Schema.String.check(
-												Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+												Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 											),
 											Schema.Null,
 										])
@@ -4060,8 +4115,8 @@ export const UpsertJwtCustomizerResponse201 = Schema.Union(
 													id: Schema.String.check(
 														Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
 													).check(
-														Schema.isMaxCodePoints(21).annotate({
-															expected: 'a string with at most 21 code points',
+														Schema.isMaxCodePoints(64).annotate({
+															expected: 'a string with at most 64 code points',
 														})
 													),
 													name: Schema.String.check(
@@ -4112,8 +4167,8 @@ export const UpsertJwtCustomizerResponse201 = Schema.Union(
 																resource: Schema.StructWithRest(
 																	Schema.Struct({
 																		tenantId: Schema.String.check(
-																			Schema.isMaxCodePoints(21).annotate({
-																				expected: 'a string with at most 21 code points',
+																			Schema.isMaxCodePoints(64).annotate({
+																				expected: 'a string with at most 64 code points',
 																			})
 																		),
 																		id: Schema.String.check(
@@ -4163,8 +4218,8 @@ export const UpsertJwtCustomizerResponse201 = Schema.Union(
 													id: Schema.String.check(
 														Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
 													).check(
-														Schema.isMaxCodePoints(21).annotate({
-															expected: 'a string with at most 21 code points',
+														Schema.isMaxCodePoints(64).annotate({
+															expected: 'a string with at most 64 code points',
 														})
 													),
 													name: Schema.String.check(
@@ -4498,6 +4553,26 @@ export const UpsertJwtCustomizerResponse201 = Schema.Union(
 																			jitOrganizationIds: Schema.optionalKey(
 																				Schema.Array(Schema.String)
 																			),
+																			jitOrganizationRoles: Schema.optionalKey(
+																				Schema.Array(
+																					Schema.StructWithRest(
+																						Schema.Struct({
+																							organizationId: Schema.String,
+																							organizationRoleIds: Schema.Array(
+																								Schema.String
+																							),
+																						}),
+																						[
+																							Schema.Record(
+																								Schema.String,
+																								Schema.Json.annotate({
+																									expected: 'JSON value',
+																								})
+																							),
+																						]
+																					)
+																				)
+																			),
 																			interactionEvent: Schema.optionalKey(
 																				Schema.Literals(['SignIn', 'Register', 'ForgotPassword'])
 																			),
@@ -4547,14 +4622,14 @@ export const UpsertJwtCustomizerResponse201 = Schema.Union(
 									Schema.Struct({
 										tenantId: Schema.optionalKey(
 											Schema.String.check(
-												Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+												Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 											)
 										),
 										id: Schema.optionalKey(
 											Schema.String.check(
 												Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
 											).check(
-												Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+												Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 											)
 										),
 										name: Schema.optionalKey(
@@ -4753,7 +4828,7 @@ export const UpsertJwtCustomizerResponse201 = Schema.Union(
 											Schema.String.check(
 												Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
 											).check(
-												Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+												Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 											)
 										),
 										name: Schema.optionalKey(
@@ -4820,14 +4895,14 @@ export const UpsertJwtCustomizerResponse201 = Schema.Union(
 									Schema.Struct({
 										tenantId: Schema.optionalKey(
 											Schema.String.check(
-												Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+												Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 											)
 										),
 										id: Schema.optionalKey(
 											Schema.String.check(
 												Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
 											).check(
-												Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+												Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 											)
 										),
 										name: Schema.optionalKey(
@@ -5327,6 +5402,11 @@ export type UpdateJwtCustomizerResponse =
 								}
 								readonly oneTimeTokenContext?: {
 									readonly jitOrganizationIds?: ReadonlyArray<string>
+									readonly jitOrganizationRoles?: ReadonlyArray<
+										{ readonly organizationId: string; readonly organizationRoleIds: ReadonlyArray<string> } & {
+											readonly [x: string]: Schema.Json
+										}
+									>
 									readonly interactionEvent?: 'SignIn' | 'Register' | 'ForgotPassword'
 								} & { readonly [x: string]: Schema.Json }
 						  } & { readonly [x: string]: Schema.Json })
@@ -5642,7 +5722,7 @@ export const UpdateJwtCustomizerResponse = Schema.Union(
 									applicationId: Schema.optionalKey(
 										Schema.Union([
 											Schema.String.check(
-												Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+												Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 											),
 											Schema.Null,
 										])
@@ -5704,8 +5784,8 @@ export const UpdateJwtCustomizerResponse = Schema.Union(
 													id: Schema.String.check(
 														Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
 													).check(
-														Schema.isMaxCodePoints(21).annotate({
-															expected: 'a string with at most 21 code points',
+														Schema.isMaxCodePoints(64).annotate({
+															expected: 'a string with at most 64 code points',
 														})
 													),
 													name: Schema.String.check(
@@ -5756,8 +5836,8 @@ export const UpdateJwtCustomizerResponse = Schema.Union(
 																resource: Schema.StructWithRest(
 																	Schema.Struct({
 																		tenantId: Schema.String.check(
-																			Schema.isMaxCodePoints(21).annotate({
-																				expected: 'a string with at most 21 code points',
+																			Schema.isMaxCodePoints(64).annotate({
+																				expected: 'a string with at most 64 code points',
 																			})
 																		),
 																		id: Schema.String.check(
@@ -5807,8 +5887,8 @@ export const UpdateJwtCustomizerResponse = Schema.Union(
 													id: Schema.String.check(
 														Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
 													).check(
-														Schema.isMaxCodePoints(21).annotate({
-															expected: 'a string with at most 21 code points',
+														Schema.isMaxCodePoints(64).annotate({
+															expected: 'a string with at most 64 code points',
 														})
 													),
 													name: Schema.String.check(
@@ -6142,6 +6222,26 @@ export const UpdateJwtCustomizerResponse = Schema.Union(
 																			jitOrganizationIds: Schema.optionalKey(
 																				Schema.Array(Schema.String)
 																			),
+																			jitOrganizationRoles: Schema.optionalKey(
+																				Schema.Array(
+																					Schema.StructWithRest(
+																						Schema.Struct({
+																							organizationId: Schema.String,
+																							organizationRoleIds: Schema.Array(
+																								Schema.String
+																							),
+																						}),
+																						[
+																							Schema.Record(
+																								Schema.String,
+																								Schema.Json.annotate({
+																									expected: 'JSON value',
+																								})
+																							),
+																						]
+																					)
+																				)
+																			),
 																			interactionEvent: Schema.optionalKey(
 																				Schema.Literals(['SignIn', 'Register', 'ForgotPassword'])
 																			),
@@ -6191,14 +6291,14 @@ export const UpdateJwtCustomizerResponse = Schema.Union(
 									Schema.Struct({
 										tenantId: Schema.optionalKey(
 											Schema.String.check(
-												Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+												Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 											)
 										),
 										id: Schema.optionalKey(
 											Schema.String.check(
 												Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
 											).check(
-												Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+												Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 											)
 										),
 										name: Schema.optionalKey(
@@ -6397,7 +6497,7 @@ export const UpdateJwtCustomizerResponse = Schema.Union(
 											Schema.String.check(
 												Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
 											).check(
-												Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+												Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 											)
 										),
 										name: Schema.optionalKey(
@@ -6464,14 +6564,14 @@ export const UpdateJwtCustomizerResponse = Schema.Union(
 									Schema.Struct({
 										tenantId: Schema.optionalKey(
 											Schema.String.check(
-												Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+												Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 											)
 										),
 										id: Schema.optionalKey(
 											Schema.String.check(
 												Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
 											).check(
-												Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+												Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 											)
 										),
 										name: Schema.optionalKey(
@@ -6927,6 +7027,11 @@ export type ListJwtCustomizersResponse = ReadonlyArray<
 									}
 									readonly oneTimeTokenContext?: {
 										readonly jitOrganizationIds?: ReadonlyArray<string>
+										readonly jitOrganizationRoles?: ReadonlyArray<
+											{ readonly organizationId: string; readonly organizationRoleIds: ReadonlyArray<string> } & {
+												readonly [x: string]: Schema.Json
+											}
+										>
 										readonly interactionEvent?: 'SignIn' | 'Register' | 'ForgotPassword'
 									} & { readonly [x: string]: Schema.Json }
 							  } & { readonly [x: string]: Schema.Json })
@@ -7268,8 +7373,8 @@ export const ListJwtCustomizersResponse = Schema.Array(
 												applicationId: Schema.optionalKey(
 													Schema.Union([
 														Schema.String.check(
-															Schema.isMaxCodePoints(21).annotate({
-																expected: 'a string with at most 21 code points',
+															Schema.isMaxCodePoints(64).annotate({
+																expected: 'a string with at most 64 code points',
 															})
 														),
 														Schema.Null,
@@ -7338,8 +7443,8 @@ export const ListJwtCustomizersResponse = Schema.Array(
 																		expected: 'a value with a length of at least 1',
 																	})
 																).check(
-																	Schema.isMaxCodePoints(21).annotate({
-																		expected: 'a string with at most 21 code points',
+																	Schema.isMaxCodePoints(64).annotate({
+																		expected: 'a string with at most 64 code points',
 																	})
 																),
 																name: Schema.String.check(
@@ -7394,9 +7499,9 @@ export const ListJwtCustomizersResponse = Schema.Array(
 																			resource: Schema.StructWithRest(
 																				Schema.Struct({
 																					tenantId: Schema.String.check(
-																						Schema.isMaxCodePoints(21).annotate({
+																						Schema.isMaxCodePoints(64).annotate({
 																							expected:
-																								'a string with at most 21 code points',
+																								'a string with at most 64 code points',
 																						})
 																					),
 																					id: Schema.String.check(
@@ -7456,8 +7561,8 @@ export const ListJwtCustomizersResponse = Schema.Array(
 																		expected: 'a value with a length of at least 1',
 																	})
 																).check(
-																	Schema.isMaxCodePoints(21).annotate({
-																		expected: 'a string with at most 21 code points',
+																	Schema.isMaxCodePoints(64).annotate({
+																		expected: 'a string with at most 64 code points',
 																	})
 																),
 																name: Schema.String.check(
@@ -7861,6 +7966,26 @@ export const ListJwtCustomizersResponse = Schema.Array(
 																						jitOrganizationIds: Schema.optionalKey(
 																							Schema.Array(Schema.String)
 																						),
+																						jitOrganizationRoles: Schema.optionalKey(
+																							Schema.Array(
+																								Schema.StructWithRest(
+																									Schema.Struct({
+																										organizationId: Schema.String,
+																										organizationRoleIds: Schema.Array(
+																											Schema.String
+																										),
+																									}),
+																									[
+																										Schema.Record(
+																											Schema.String,
+																											Schema.Json.annotate({
+																												expected: 'JSON value',
+																											})
+																										),
+																									]
+																								)
+																							)
+																						),
 																						interactionEvent: Schema.optionalKey(
 																							Schema.Literals([
 																								'SignIn',
@@ -7926,8 +8051,8 @@ export const ListJwtCustomizersResponse = Schema.Array(
 												Schema.Struct({
 													tenantId: Schema.optionalKey(
 														Schema.String.check(
-															Schema.isMaxCodePoints(21).annotate({
-																expected: 'a string with at most 21 code points',
+															Schema.isMaxCodePoints(64).annotate({
+																expected: 'a string with at most 64 code points',
 															})
 														)
 													),
@@ -7937,8 +8062,8 @@ export const ListJwtCustomizersResponse = Schema.Array(
 																expected: 'a value with a length of at least 1',
 															})
 														).check(
-															Schema.isMaxCodePoints(21).annotate({
-																expected: 'a string with at most 21 code points',
+															Schema.isMaxCodePoints(64).annotate({
+																expected: 'a string with at most 64 code points',
 															})
 														)
 													),
@@ -8181,8 +8306,8 @@ export const ListJwtCustomizersResponse = Schema.Array(
 																expected: 'a value with a length of at least 1',
 															})
 														).check(
-															Schema.isMaxCodePoints(21).annotate({
-																expected: 'a string with at most 21 code points',
+															Schema.isMaxCodePoints(64).annotate({
+																expected: 'a string with at most 64 code points',
 															})
 														)
 													),
@@ -8263,8 +8388,8 @@ export const ListJwtCustomizersResponse = Schema.Array(
 												Schema.Struct({
 													tenantId: Schema.optionalKey(
 														Schema.String.check(
-															Schema.isMaxCodePoints(21).annotate({
-																expected: 'a string with at most 21 code points',
+															Schema.isMaxCodePoints(64).annotate({
+																expected: 'a string with at most 64 code points',
 															})
 														)
 													),
@@ -8274,8 +8399,8 @@ export const ListJwtCustomizersResponse = Schema.Array(
 																expected: 'a value with a length of at least 1',
 															})
 														).check(
-															Schema.isMaxCodePoints(21).annotate({
-																expected: 'a string with at most 21 code points',
+															Schema.isMaxCodePoints(64).annotate({
+																expected: 'a string with at most 64 code points',
 															})
 														)
 													),
@@ -8789,6 +8914,11 @@ export type TestJwtCustomizerPayload =
 								}
 								readonly oneTimeTokenContext?: {
 									readonly jitOrganizationIds?: ReadonlyArray<string>
+									readonly jitOrganizationRoles?: ReadonlyArray<
+										{ readonly organizationId: string; readonly organizationRoleIds: ReadonlyArray<string> } & {
+											readonly [x: string]: Schema.Json
+										}
+									>
 									readonly interactionEvent?: 'SignIn' | 'Register' | 'ForgotPassword'
 								} & { readonly [x: string]: Schema.Json }
 						  } & { readonly [x: string]: Schema.Json })
@@ -9103,7 +9233,7 @@ export const TestJwtCustomizerPayload = Schema.Union(
 								applicationId: Schema.optionalKey(
 									Schema.Union([
 										Schema.String.check(
-											Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+											Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 										),
 										Schema.Null,
 									])
@@ -9163,8 +9293,8 @@ export const TestJwtCustomizerPayload = Schema.Union(
 												id: Schema.String.check(
 													Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
 												).check(
-													Schema.isMaxCodePoints(21).annotate({
-														expected: 'a string with at most 21 code points',
+													Schema.isMaxCodePoints(64).annotate({
+														expected: 'a string with at most 64 code points',
 													})
 												),
 												name: Schema.String.check(
@@ -9215,8 +9345,8 @@ export const TestJwtCustomizerPayload = Schema.Union(
 															resource: Schema.StructWithRest(
 																Schema.Struct({
 																	tenantId: Schema.String.check(
-																		Schema.isMaxCodePoints(21).annotate({
-																			expected: 'a string with at most 21 code points',
+																		Schema.isMaxCodePoints(64).annotate({
+																			expected: 'a string with at most 64 code points',
 																		})
 																	),
 																	id: Schema.String.check(
@@ -9266,8 +9396,8 @@ export const TestJwtCustomizerPayload = Schema.Union(
 												id: Schema.String.check(
 													Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
 												).check(
-													Schema.isMaxCodePoints(21).annotate({
-														expected: 'a string with at most 21 code points',
+													Schema.isMaxCodePoints(64).annotate({
+														expected: 'a string with at most 64 code points',
 													})
 												),
 												name: Schema.String.check(
@@ -9599,6 +9729,22 @@ export const TestJwtCustomizerPayload = Schema.Union(
 																Schema.StructWithRest(
 																	Schema.Struct({
 																		jitOrganizationIds: Schema.optionalKey(Schema.Array(Schema.String)),
+																		jitOrganizationRoles: Schema.optionalKey(
+																			Schema.Array(
+																				Schema.StructWithRest(
+																					Schema.Struct({
+																						organizationId: Schema.String,
+																						organizationRoleIds: Schema.Array(Schema.String),
+																					}),
+																					[
+																						Schema.Record(
+																							Schema.String,
+																							Schema.Json.annotate({ expected: 'JSON value' })
+																						),
+																					]
+																				)
+																			)
+																		),
 																		interactionEvent: Schema.optionalKey(
 																			Schema.Literals(['SignIn', 'Register', 'ForgotPassword'])
 																		),
@@ -9648,13 +9794,13 @@ export const TestJwtCustomizerPayload = Schema.Union(
 								Schema.Struct({
 									tenantId: Schema.optionalKey(
 										Schema.String.check(
-											Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+											Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 										)
 									),
 									id: Schema.optionalKey(
 										Schema.String.check(
 											Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
-										).check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' }))
+										).check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' }))
 									),
 									name: Schema.optionalKey(
 										Schema.String.check(
@@ -9844,7 +9990,7 @@ export const TestJwtCustomizerPayload = Schema.Union(
 									id: Schema.optionalKey(
 										Schema.String.check(
 											Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
-										).check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' }))
+										).check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' }))
 									),
 									name: Schema.optionalKey(
 										Schema.String.check(
@@ -9896,13 +10042,13 @@ export const TestJwtCustomizerPayload = Schema.Union(
 								Schema.Struct({
 									tenantId: Schema.optionalKey(
 										Schema.String.check(
-											Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+											Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 										)
 									),
 									id: Schema.optionalKey(
 										Schema.String.check(
 											Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
-										).check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' }))
+										).check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' }))
 									),
 									name: Schema.optionalKey(
 										Schema.String.check(
@@ -10178,7 +10324,7 @@ export const UpsertIdTokenConfigResponse = Schema.StructWithRest(
 
 export type ListActionsResponse = ReadonlyArray<
 	{
-		readonly key: 'action.postFirstFactorVerification' | 'action.postSignIn'
+		readonly key: 'action.postFirstFactorVerification' | 'action.postSignIn' | 'action.preRegister'
 		readonly value: {
 			readonly script: string
 			readonly environmentVariables?: { readonly [x: string]: string }
@@ -10191,7 +10337,7 @@ export type ListActionsResponse = ReadonlyArray<
 export const ListActionsResponse = Schema.Array(
 	Schema.StructWithRest(
 		Schema.Struct({
-			key: Schema.Literals(['action.postFirstFactorVerification', 'action.postSignIn']),
+			key: Schema.Literals(['action.postFirstFactorVerification', 'action.postSignIn', 'action.preRegister']),
 			value: Schema.StructWithRest(
 				Schema.Struct({
 					script: Schema.String,
@@ -10209,14 +10355,14 @@ export const ListActionsResponse = Schema.Array(
 
 export type TestActionPayload = {
 	readonly script: string
-	readonly actionType: 'action.postFirstFactorVerification' | 'action.postSignIn'
+	readonly actionType: 'action.postFirstFactorVerification' | 'action.postSignIn' | 'action.preRegister'
 	readonly event: Schema.Json
 	readonly environmentVariables?: { readonly [x: string]: string }
 } & { readonly [x: string]: Schema.Json }
 export const TestActionPayload = Schema.StructWithRest(
 	Schema.Struct({
 		script: Schema.String.annotate({ description: 'The action script to test.' }),
-		actionType: Schema.Literals(['action.postFirstFactorVerification', 'action.postSignIn']).annotate({
+		actionType: Schema.Literals(['action.postFirstFactorVerification', 'action.postSignIn', 'action.preRegister']).annotate({
 			description: 'The action type to test.',
 		}),
 		event: Schema.Json.annotate({ expected: 'JSON value', description: 'The sample event for action script testing.' }),
@@ -10350,9 +10496,11 @@ export const UpdateActionResponse = Schema.StructWithRest(
 	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 )
 
-export type GetCimdConfigResponse = { readonly enabled: boolean; readonly addConsentPromptForOfflineAccess?: boolean } & {
-	readonly [x: string]: Schema.Json
-}
+export type GetCimdConfigResponse = {
+	readonly enabled: boolean
+	readonly addConsentPromptForOfflineAccess?: boolean
+	readonly refreshTokenTtlInDays?: number
+} & { readonly [x: string]: Schema.Json }
 export const GetCimdConfigResponse = Schema.StructWithRest(
 	Schema.Struct({
 		enabled: Schema.Boolean,
@@ -10362,13 +10510,21 @@ export const GetCimdConfigResponse = Schema.StructWithRest(
 					'Experimental. When enabled, Logto adds `consent` to the `prompt` parameter of CIMD authorization requests that include the `offline_access` scope without it, so the client can receive a refresh token. Requests with `prompt=none` are not changed. Defaults to `false`.',
 			})
 		),
+		refreshTokenTtlInDays: Schema.optionalKey(
+			Schema.Number.annotate({
+				description:
+					'The refresh token lifetime in days (1 to 180) for CIMD clients. Existing refresh tokens keep their expiration. Defaults to 14 days.',
+			}).check(Schema.isFinite().annotate({ expected: 'a finite number' }))
+		),
 	}),
 	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 )
 
-export type UpdateCimdConfigPayload = { readonly enabled?: boolean; readonly addConsentPromptForOfflineAccess?: boolean } & {
-	readonly [x: string]: Schema.Json
-}
+export type UpdateCimdConfigPayload = {
+	readonly enabled?: boolean
+	readonly addConsentPromptForOfflineAccess?: boolean
+	readonly refreshTokenTtlInDays?: number
+} & { readonly [x: string]: Schema.Json }
 export const UpdateCimdConfigPayload = Schema.StructWithRest(
 	Schema.Struct({
 		enabled: Schema.optionalKey(Schema.Boolean.annotate({ description: 'Whether CIMD is enabled for the tenant.' })),
@@ -10378,13 +10534,21 @@ export const UpdateCimdConfigPayload = Schema.StructWithRest(
 					'Experimental. When enabled, Logto adds `consent` to the `prompt` parameter of CIMD authorization requests that include the `offline_access` scope without it, so the client can receive a refresh token. Requests with `prompt=none` are not changed. Defaults to `false`.',
 			})
 		),
+		refreshTokenTtlInDays: Schema.optionalKey(
+			Schema.Number.annotate({
+				description:
+					'The refresh token lifetime in days (1 to 180) for CIMD clients. Existing refresh tokens keep their expiration. Defaults to 14 days.',
+			}).check(Schema.isFinite().annotate({ expected: 'a finite number' }))
+		),
 	}),
 	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 )
 
-export type UpdateCimdConfigResponse = { readonly enabled: boolean; readonly addConsentPromptForOfflineAccess?: boolean } & {
-	readonly [x: string]: Schema.Json
-}
+export type UpdateCimdConfigResponse = {
+	readonly enabled: boolean
+	readonly addConsentPromptForOfflineAccess?: boolean
+	readonly refreshTokenTtlInDays?: number
+} & { readonly [x: string]: Schema.Json }
 export const UpdateCimdConfigResponse = Schema.StructWithRest(
 	Schema.Struct({
 		enabled: Schema.Boolean,
@@ -10393,6 +10557,12 @@ export const UpdateCimdConfigResponse = Schema.StructWithRest(
 				description:
 					'Experimental. When enabled, Logto adds `consent` to the `prompt` parameter of CIMD authorization requests that include the `offline_access` scope without it, so the client can receive a refresh token. Requests with `prompt=none` are not changed. Defaults to `false`.',
 			})
+		),
+		refreshTokenTtlInDays: Schema.optionalKey(
+			Schema.Number.annotate({
+				description:
+					'The refresh token lifetime in days (1 to 180) for CIMD clients. Existing refresh tokens keep their expiration. Defaults to 14 days.',
+			}).check(Schema.isFinite().annotate({ expected: 'a finite number' }))
 		),
 	}),
 	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]

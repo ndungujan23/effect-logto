@@ -11,8 +11,14 @@ export const CreatePayload = Schema.Union(
 		Schema.StructWithRest(
 			Schema.Struct({
 				email: Schema.String.annotate({ format: 'regex' }).check(
-					Schema.isPattern(new RegExp('^\\S+@\\S+\\.\\S+$', 'u')).annotate({
-						expected: 'a string matching the RegExp ^\\S+@\\S+\\.\\S+$',
+					Schema.isPattern(
+						new RegExp(
+							'^[^\\s\\p{Cc}"(),:;<>@[\\\\\\]]+@[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+(?:\\.[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+)+$',
+							'u'
+						)
+					).annotate({
+						expected:
+							'a string matching the RegExp ^[^\\s\\p{Cc}"(),:;<>@[\\\\\\]]+@[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+(?:\\.[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+)+$',
 					})
 				),
 			}),
@@ -38,8 +44,14 @@ export const VerifyPayload = Schema.Union(
 		Schema.StructWithRest(
 			Schema.Struct({
 				email: Schema.String.annotate({ format: 'regex' }).check(
-					Schema.isPattern(new RegExp('^\\S+@\\S+\\.\\S+$', 'u')).annotate({
-						expected: 'a string matching the RegExp ^\\S+@\\S+\\.\\S+$',
+					Schema.isPattern(
+						new RegExp(
+							'^[^\\s\\p{Cc}"(),:;<>@[\\\\\\]]+@[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+(?:\\.[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+)+$',
+							'u'
+						)
+					).annotate({
+						expected:
+							'a string matching the RegExp ^[^\\s\\p{Cc}"(),:;<>@[\\\\\\]]+@[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+(?:\\.[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+)+$',
 					})
 				),
 				verificationCode: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })),

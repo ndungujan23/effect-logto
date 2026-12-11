@@ -27,7 +27,7 @@ export interface OneTimeTokensOperations {
 		options: { readonly params?: ListParams | undefined; readonly config?: Config | undefined } | undefined
 	) => Effect.Effect<WithOptionalResponse<ListResponse, Config>, LogtoError>
 	/**
-	 * Create a new one-time token associated with an email address. The token can be used for verification purposes and has an expiration time.
+	 * Create a new one-time token associated with an email address. Minting a magic-link one-time token for an email address can enable user impersonation. Providing non-empty `context.jitOrganizationIds` or `context.jitOrganizationRoles` requires the `all` scope.
 	 */
 	readonly add: <Config extends OperationConfig>(options: {
 		readonly payload: AddPayload

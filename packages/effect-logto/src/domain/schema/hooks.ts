@@ -101,7 +101,7 @@ export type ListResponse = ReadonlyArray<
 export const ListResponse = Schema.Array(
 	Schema.StructWithRest(
 		Schema.Struct({
-			tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+			tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 			id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 				Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
 			),
@@ -282,7 +282,7 @@ export type CreatePayload = {
 export const CreatePayload = Schema.StructWithRest(
 	Schema.Struct({
 		tenantId: Schema.optionalKey(
-			Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' }))
+			Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' }))
 		),
 		name: Schema.optionalKey(
 			Schema.String.annotate({ description: 'The name of the hook.' })
@@ -366,9 +366,10 @@ export const CreatePayload = Schema.StructWithRest(
 				url: Schema.String,
 				headers: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
 				retries: Schema.optionalKey(
-					Schema.Number.annotate({ description: 'Now the retry times is fixed to 3. Keep for backward compatibility.' }).check(
-						Schema.isFinite().annotate({ expected: 'a finite number' })
-					)
+					Schema.Number.annotate({
+						description:
+							'No longer has any effect: failed deliveries are retried with exponential backoff for up to 24 hours. Kept for backward compatibility.',
+					}).check(Schema.isFinite().annotate({ expected: 'a finite number' }))
 				),
 			}),
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
@@ -458,7 +459,7 @@ export type CreateResponse = {
 } & { readonly [x: string]: Schema.Json }
 export const CreateResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
 		),
@@ -635,7 +636,7 @@ export type GetResponse = {
 } & { readonly [x: string]: Schema.Json }
 export const GetResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
 		),
@@ -816,7 +817,7 @@ export type UpdatePayload = {
 export const UpdatePayload = Schema.StructWithRest(
 	Schema.Struct({
 		tenantId: Schema.optionalKey(
-			Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' }))
+			Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' }))
 		),
 		name: Schema.optionalKey(
 			Schema.String.annotate({ description: 'The updated name of the hook.' })
@@ -908,7 +909,8 @@ export const UpdatePayload = Schema.StructWithRest(
 					headers: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
 					retries: Schema.optionalKey(
 						Schema.Number.annotate({
-							description: 'Now the retry times is fixed to 3. Keep for backward compatibility.',
+							description:
+								'No longer has any effect: failed deliveries are retried with exponential backoff for up to 24 hours. Kept for backward compatibility.',
 						}).check(Schema.isFinite().annotate({ expected: 'a finite number' }))
 					),
 				}),
@@ -1000,7 +1002,7 @@ export type UpdateResponse = {
 } & { readonly [x: string]: Schema.Json }
 export const UpdateResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
 		),
@@ -1149,6 +1151,9 @@ export type ListRecentLogsResponse = ReadonlyArray<
 			readonly cimdClientId?: string
 			readonly sessionId?: string
 			readonly params?: { readonly [x: string]: Schema.Json }
+			readonly attempts?: number
+			readonly nextAttemptAt?: number
+			readonly redeliveredFrom?: string
 		} & { readonly [x: string]: Schema.Json }
 		readonly createdAt: number
 	} & { readonly [x: string]: Schema.Json }
@@ -1233,6 +1238,22 @@ export const ListRecentLogsResponse = Schema.Array(
 					params: Schema.optionalKey(
 						Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value', examples: [{}] }))
 					),
+					attempts: Schema.optionalKey(
+						Schema.Number.annotate({ description: 'The number of delivery attempts made for this webhook event.' }).check(
+							Schema.isFinite().annotate({ expected: 'a finite number' })
+						)
+					),
+					nextAttemptAt: Schema.optionalKey(
+						Schema.Number.annotate({
+							description:
+								"The scheduled time of the next delivery attempt, in unix milliseconds. Present while a retry or a manual redelivery's first attempt is pending.",
+						}).check(Schema.isFinite().annotate({ expected: 'a finite number' }))
+					),
+					redeliveredFrom: Schema.optionalKey(
+						Schema.String.annotate({
+							description: 'The ID of the failed webhook log entry that this manual redelivery was triggered from.',
+						})
+					),
 				}),
 				[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 			),
@@ -1240,6 +1261,17 @@ export const ListRecentLogsResponse = Schema.Array(
 		}),
 		[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 	)
+)
+
+export type CreateRecentLogRedeliverResponse = { readonly logId: string } & { readonly [x: string]: Schema.Json }
+export const CreateRecentLogRedeliverResponse = Schema.StructWithRest(
+	Schema.Struct({
+		logId: Schema.String.annotate({
+			description:
+				'The ID of the new redelivery log entry. It can be retrieved immediately and has zero attempts until the first attempt finishes.',
+		}),
+	}),
+	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 )
 
 export type CreateTestPayload = {
@@ -1323,9 +1355,10 @@ export const CreateTestPayload = Schema.StructWithRest(
 				url: Schema.String,
 				headers: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
 				retries: Schema.optionalKey(
-					Schema.Number.annotate({ description: 'Now the retry times is fixed to 3. Keep for backward compatibility.' }).check(
-						Schema.isFinite().annotate({ expected: 'a finite number' })
-					)
+					Schema.Number.annotate({
+						description:
+							'Maximum retry attempts on 5xx responses for test requests (0–3, defaults to 3). Kept for backward compatibility.',
+					}).check(Schema.isFinite().annotate({ expected: 'a finite number' }))
 				),
 			}),
 			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
@@ -1414,7 +1447,7 @@ export type UpdateSigningKeyResponse = {
 } & { readonly [x: string]: Schema.Json }
 export const UpdateSigningKeyResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
 		),

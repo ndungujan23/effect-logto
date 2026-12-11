@@ -23,12 +23,16 @@ export type GetResponse = {
 				readonly siteKey: string
 				readonly secretKey: string
 		  } & { readonly [x: string]: Schema.Json })
+		| ({ readonly type: string; readonly siteKey: string; readonly secretKey: string } & { readonly [x: string]: Schema.Json })
+		| ({ readonly type: string; readonly siteKey: string; readonly secretKey: string; readonly apiEndpoint?: 'global' | 'eu' } & {
+				readonly [x: string]: Schema.Json
+		  })
 	readonly createdAt: number
 	readonly updatedAt: number
 } & { readonly [x: string]: Schema.Json }
 export const GetResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(128).annotate({ expected: 'a string with at most 128 code points' })
 		),
@@ -64,6 +68,23 @@ export const GetResponse = Schema.StructWithRest(
 						}),
 						siteKey: Schema.String,
 						secretKey: Schema.String,
+					}),
+					[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+				),
+				Schema.StructWithRest(
+					Schema.Struct({
+						type: Schema.String.annotate({ format: '"Geetest"' }),
+						siteKey: Schema.String,
+						secretKey: Schema.String,
+					}),
+					[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+				),
+				Schema.StructWithRest(
+					Schema.Struct({
+						type: Schema.String.annotate({ format: '"FriendlyCaptcha"' }),
+						siteKey: Schema.String,
+						secretKey: Schema.String,
+						apiEndpoint: Schema.optionalKey(Schema.Literals(['global', 'eu'])),
 					}),
 					[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 				),
@@ -94,6 +115,10 @@ export type UpdatePayload = {
 				readonly siteKey: string
 				readonly secretKey: string
 		  } & { readonly [x: string]: Schema.Json })
+		| ({ readonly type: string; readonly siteKey: string; readonly secretKey: string } & { readonly [x: string]: Schema.Json })
+		| ({ readonly type: string; readonly siteKey: string; readonly secretKey: string; readonly apiEndpoint?: 'global' | 'eu' } & {
+				readonly [x: string]: Schema.Json
+		  })
 } & { readonly [x: string]: Schema.Json }
 export const UpdatePayload = Schema.StructWithRest(
 	Schema.Struct({
@@ -106,7 +131,10 @@ export const UpdatePayload = Schema.StructWithRest(
 						secretKey: Schema.String,
 					}),
 					[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
-				),
+				).annotate({
+					description:
+						'The captcha provider config. The `type` must be `RecaptchaEnterprise`, `Turnstile`, `Cap`, `Geetest`, or `FriendlyCaptcha`, together with the provider-specific fields.',
+				}),
 				Schema.StructWithRest(
 					Schema.Struct({
 						type: Schema.String.annotate({ format: '"RecaptchaEnterprise"' }),
@@ -120,7 +148,10 @@ export const UpdatePayload = Schema.StructWithRest(
 						),
 					}),
 					[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
-				),
+				).annotate({
+					description:
+						'The captcha provider config. The `type` must be `RecaptchaEnterprise`, `Turnstile`, `Cap`, `Geetest`, or `FriendlyCaptcha`, together with the provider-specific fields.',
+				}),
 				Schema.StructWithRest(
 					Schema.Struct({
 						type: Schema.String.annotate({ format: '"Cap"' }),
@@ -131,10 +162,36 @@ export const UpdatePayload = Schema.StructWithRest(
 						secretKey: Schema.String,
 					}),
 					[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
-				),
+				).annotate({
+					description:
+						'The captcha provider config. The `type` must be `RecaptchaEnterprise`, `Turnstile`, `Cap`, `Geetest`, or `FriendlyCaptcha`, together with the provider-specific fields.',
+				}),
+				Schema.StructWithRest(
+					Schema.Struct({
+						type: Schema.String.annotate({ format: '"Geetest"' }),
+						siteKey: Schema.String,
+						secretKey: Schema.String,
+					}),
+					[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+				).annotate({
+					description:
+						'The captcha provider config. The `type` must be `RecaptchaEnterprise`, `Turnstile`, `Cap`, `Geetest`, or `FriendlyCaptcha`, together with the provider-specific fields.',
+				}),
+				Schema.StructWithRest(
+					Schema.Struct({
+						type: Schema.String.annotate({ format: '"FriendlyCaptcha"' }),
+						siteKey: Schema.String,
+						secretKey: Schema.String,
+						apiEndpoint: Schema.optionalKey(Schema.Literals(['global', 'eu'])),
+					}),
+					[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+				).annotate({
+					description:
+						'The captcha provider config. The `type` must be `RecaptchaEnterprise`, `Turnstile`, `Cap`, `Geetest`, or `FriendlyCaptcha`, together with the provider-specific fields.',
+				}),
 			],
 			{ mode: 'oneOf' }
-		).annotate({ description: 'The captcha provider config.' }),
+		),
 	}),
 	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 )
@@ -159,12 +216,16 @@ export type UpdateResponse = {
 				readonly siteKey: string
 				readonly secretKey: string
 		  } & { readonly [x: string]: Schema.Json })
+		| ({ readonly type: string; readonly siteKey: string; readonly secretKey: string } & { readonly [x: string]: Schema.Json })
+		| ({ readonly type: string; readonly siteKey: string; readonly secretKey: string; readonly apiEndpoint?: 'global' | 'eu' } & {
+				readonly [x: string]: Schema.Json
+		  })
 	readonly createdAt: number
 	readonly updatedAt: number
 } & { readonly [x: string]: Schema.Json }
 export const UpdateResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(128).annotate({ expected: 'a string with at most 128 code points' })
 		),
@@ -200,6 +261,23 @@ export const UpdateResponse = Schema.StructWithRest(
 						}),
 						siteKey: Schema.String,
 						secretKey: Schema.String,
+					}),
+					[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+				),
+				Schema.StructWithRest(
+					Schema.Struct({
+						type: Schema.String.annotate({ format: '"Geetest"' }),
+						siteKey: Schema.String,
+						secretKey: Schema.String,
+					}),
+					[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+				),
+				Schema.StructWithRest(
+					Schema.Struct({
+						type: Schema.String.annotate({ format: '"FriendlyCaptcha"' }),
+						siteKey: Schema.String,
+						secretKey: Schema.String,
+						apiEndpoint: Schema.optionalKey(Schema.Literals(['global', 'eu'])),
 					}),
 					[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 				),

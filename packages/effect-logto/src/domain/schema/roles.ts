@@ -54,9 +54,9 @@ export type ListResponse = ReadonlyArray<
 export const ListResponse = Schema.Array(
 	Schema.StructWithRest(
 		Schema.Struct({
-			tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+			tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 			id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
-				Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+				Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 			),
 			name: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 				Schema.isMaxCodePoints(128).annotate({ expected: 'a string with at most 128 code points' })
@@ -94,7 +94,7 @@ export const ListResponse = Schema.Array(
 				Schema.StructWithRest(
 					Schema.Struct({
 						id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
-							Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+							Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 						),
 						name: Schema.String.check(
 							Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
@@ -120,7 +120,7 @@ export type CreatePayload = {
 export const CreatePayload = Schema.StructWithRest(
 	Schema.Struct({
 		tenantId: Schema.optionalKey(
-			Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' }))
+			Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' }))
 		),
 		name: Schema.String.annotate({ description: 'The name of the role. It should be unique within the tenant.' })
 			.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' }))
@@ -153,9 +153,9 @@ export type CreateResponse = {
 } & { readonly [x: string]: Schema.Json }
 export const CreateResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
-			Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+			Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 		),
 		name: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(128).annotate({ expected: 'a string with at most 128 code points' })
@@ -179,9 +179,9 @@ export type GetResponse = {
 } & { readonly [x: string]: Schema.Json }
 export const GetResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
-			Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+			Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 		),
 		name: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(128).annotate({ expected: 'a string with at most 128 code points' })
@@ -225,9 +225,9 @@ export type UpdateResponse = {
 } & { readonly [x: string]: Schema.Json }
 export const UpdateResponse = Schema.StructWithRest(
 	Schema.Struct({
-		tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+		tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 		id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
-			Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+			Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 		),
 		name: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 			Schema.isMaxCodePoints(128).annotate({ expected: 'a string with at most 128 code points' })
@@ -299,6 +299,8 @@ export type ListUsersResponse = ReadonlyArray<
 		readonly isSuspended: boolean
 		readonly hasPassword?: boolean
 		readonly hasSecurityVerificationMethod?: boolean
+		readonly hasPrimaryEmail?: boolean
+		readonly hasPrimaryPhone?: boolean
 		readonly ssoIdentities?: ReadonlyArray<
 			{
 				readonly tenantId: string
@@ -390,7 +392,7 @@ export const ListUsersResponse = Schema.Array(
 				[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 			),
 			applicationId: Schema.Union([
-				Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+				Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 				Schema.Null,
 			]),
 			cimdClientId: Schema.Union([
@@ -403,12 +405,14 @@ export const ListUsersResponse = Schema.Array(
 			isSuspended: Schema.Boolean,
 			hasPassword: Schema.optionalKey(Schema.Boolean),
 			hasSecurityVerificationMethod: Schema.optionalKey(Schema.Boolean),
+			hasPrimaryEmail: Schema.optionalKey(Schema.Boolean),
+			hasPrimaryPhone: Schema.optionalKey(Schema.Boolean),
 			ssoIdentities: Schema.optionalKey(
 				Schema.Array(
 					Schema.StructWithRest(
 						Schema.Struct({
 							tenantId: Schema.String.check(
-								Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+								Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 							),
 							id: Schema.String.check(
 								Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
@@ -537,9 +541,9 @@ export type ListApplicationsResponse = ReadonlyArray<
 export const ListApplicationsResponse = Schema.Array(
 	Schema.StructWithRest(
 		Schema.Struct({
-			tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+			tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 			id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
-				Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+				Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 			),
 			name: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 				Schema.isMaxCodePoints(256).annotate({ expected: 'a string with at most 256 code points' })
@@ -711,7 +715,7 @@ export type ListScopesResponse = ReadonlyArray<
 export const ListScopesResponse = Schema.Array(
 	Schema.StructWithRest(
 		Schema.Struct({
-			tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+			tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 			id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 				Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
 			),
@@ -726,7 +730,7 @@ export const ListScopesResponse = Schema.Array(
 			resource: Schema.StructWithRest(
 				Schema.Struct({
 					tenantId: Schema.String.check(
-						Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
+						Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })
 					),
 					id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 						Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
@@ -766,7 +770,7 @@ export type CreateScopeResponse = ReadonlyArray<
 export const CreateScopeResponse = Schema.Array(
 	Schema.StructWithRest(
 		Schema.Struct({
-			tenantId: Schema.String.check(Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })),
+			tenantId: Schema.String.check(Schema.isMaxCodePoints(64).annotate({ expected: 'a string with at most 64 code points' })),
 			id: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })).check(
 				Schema.isMaxCodePoints(21).annotate({ expected: 'a string with at most 21 code points' })
 			),

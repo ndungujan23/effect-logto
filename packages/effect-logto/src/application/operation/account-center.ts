@@ -17,7 +17,7 @@ export interface AccountCenterOperations {
 		options: { readonly config?: Config | undefined } | undefined
 	) => Effect.Effect<WithOptionalResponse<GetSettingsResponse, Config>, LogtoError>
 	/**
-	 * Update the account center settings with the provided settings.
+	 * Update the account center settings with the provided settings. This operation can enable end-user personal access token creation (`fields.personalAccessToken = 'Edit'`), relax `maximumAuthenticationAgeInSeconds`, or modify `webauthnRelatedOrigins`.
 	 */
 	readonly updateSettings: <Config extends OperationConfig>(options: {
 		readonly payload: UpdateSettingsPayload

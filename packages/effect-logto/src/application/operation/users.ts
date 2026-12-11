@@ -32,6 +32,7 @@ import type {
 	ListGrantsParams,
 	ListGrantsResponse,
 	ListLogtoConfigsResponse,
+	ListMfaVerificationsParams,
 	ListMfaVerificationsResponse,
 	ListOrganizationsResponse,
 	ListParams,
@@ -79,14 +80,14 @@ export interface UsersOperations {
 		options: { readonly params?: GetParams | undefined; readonly config?: Config | undefined } | undefined
 	) => Effect.Effect<WithOptionalResponse<GetResponse, Config>, LogtoError>
 	/**
-	 * Delete user with the given ID. Note all associated data will be deleted cascadingly.
+	 * Delete the user with the given ID and cascade deletion of associated data. Logto also attempts to revoke the user's sessions, tokens, and authorization grants. If revocation times out, the user is still deleted and remaining OIDC records are left to expire.
 	 */
 	readonly delete: <Config extends OperationConfig>(
 		userId: string,
 		options: { readonly config?: Config | undefined } | undefined
 	) => Effect.Effect<WithOptionalResponse<void, Config>, LogtoError>
 	/**
-	 * Update user data for the given ID. This method performs a partial update.
+	 * Update user data for the given ID. This method performs a partial update. Changing sign-in identifiers can enable account takeover. Custom JWT scripts can use `customData` in token claims.
 	 */
 	readonly update: <Config extends OperationConfig>(
 		userId: string,
@@ -107,14 +108,14 @@ export interface UsersOperations {
 		options: { readonly payload: UpdateCustomDataPayload; readonly config?: Config | undefined }
 	) => Effect.Effect<WithOptionalResponse<UpdateCustomDataResponse, Config>, LogtoError>
 	/**
-	 * Retrieve the exposed portion of a user's logto config. Includes MFA states (enabled, skipped, skipMfaOnSignIn) and passkey sign-in states (skipped).
+	 * Retrieve the exposed portion of a user's logto config. Includes MFA states (enabled, skipped, required, skipMfaOnSignIn) and passkey sign-in states (skipped).
 	 */
 	readonly listLogtoConfigs: <Config extends OperationConfig>(
 		userId: string,
 		options: { readonly config?: Config | undefined } | undefined
 	) => Effect.Effect<WithOptionalResponse<ListLogtoConfigsResponse, Config>, LogtoError>
 	/**
-	 * Update the exposed portion of a user's logto config. Supports updating MFA states (enabled, skipped, skipMfaOnSignIn) and passkey sign-in states (skipped). All fields are optional — only provided fields will be updated.
+	 * Update the exposed portion of a user's logto config. Supports updating MFA states (enabled, skipped, required, skipMfaOnSignIn) and passkey sign-in states (skipped). All fields are optional — only provided fields will be updated.
 	 */
 	readonly updateLogtoConfigs: <Config extends OperationConfig>(
 		userId: string,
@@ -136,14 +137,14 @@ export interface UsersOperations {
 		options: { readonly params?: ListParams | undefined; readonly config?: Config | undefined } | undefined
 	) => Effect.Effect<WithOptionalResponse<ListResponse, Config>, LogtoError>
 	/**
-	 * Create a new user with the given data.
+	 * Create a new user with the given data and assign the default user roles. Creating a user with a verified email can enable impersonation or grant organization membership through just-in-time provisioning on sign-in.
 	 */
 	readonly create: <Config extends OperationConfig>(options: {
 		readonly payload: CreatePayload
 		readonly config?: Config | undefined
 	}) => Effect.Effect<WithOptionalResponse<CreateResponse, Config>, LogtoError>
 	/**
-	 * Update user password for the given ID.
+	 * Update the password for the given user ID. The new password can be used to sign in as that user.
 	 */
 	readonly updatePassword: <Config extends OperationConfig>(
 		userId: string,
@@ -157,7 +158,7 @@ export interface UsersOperations {
 		options: { readonly payload: UpdatePasswordExpirationPayload; readonly config?: Config | undefined }
 	) => Effect.Effect<WithOptionalResponse<UpdatePasswordExpirationResponse, Config>, LogtoError>
 	/**
-	 * Test if the given password matches the user's password.
+	 * Test if the given password matches the user's password. This Management API operation does not apply rate limiting or Sentinel lockout to verification attempts.
 	 */
 	readonly verifyPassword: <Config extends OperationConfig>(
 		userId: string,
@@ -171,7 +172,7 @@ export interface UsersOperations {
 		options: { readonly config?: Config | undefined } | undefined
 	) => Effect.Effect<WithOptionalResponse<GetHasPasswordResponse, Config>, LogtoError>
 	/**
-	 * Update user suspension status for the given ID.
+	 * Update user suspension status for the given ID. Suspending a user, or reactivating a suspended user, revokes the user's sessions and tokens. If revocation fails, the request fails and the user is left suspended.
 	 */
 	readonly updateIsSuspended: <Config extends OperationConfig>(
 		userId: string,
@@ -268,10 +269,10 @@ export interface UsersOperations {
 	 */
 	readonly listMfaVerifications: <Config extends OperationConfig>(
 		userId: string,
-		options: { readonly config?: Config | undefined } | undefined
+		options: { readonly params?: ListMfaVerificationsParams | undefined; readonly config?: Config | undefined } | undefined
 	) => Effect.Effect<WithOptionalResponse<ListMfaVerificationsResponse, Config>, LogtoError>
 	/**
-	 * Create a new MFA verification for a given user ID.
+	 * Create a new MFA verification for a given user ID. `EmailVerificationCode` and `PhoneVerificationCode` enroll the user's primary email or phone number in verification code MFA; the user must have the matching primary identifier, and can enroll each only once.
 	 */
 	readonly createMfaVerification: <Config extends OperationConfig>(
 		userId: string,

@@ -14,3 +14,169 @@ export const GetApplicationConfigResponse = Schema.StructWithRest(
 	}),
 	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
 )
+
+export type GetLicenseResponse = {
+	readonly plan: 'self-hosted-pro' | 'self-hosted-enterprise'
+	readonly env: 'production' | 'non-production'
+	readonly quota: {
+		readonly hideLogtoBranding: boolean
+		readonly bringYourUi: boolean
+		readonly idpInitiatedSso: boolean
+		readonly consoleCollaboration: boolean
+		readonly mandatoryMfa: boolean
+		readonly hostedEmail: boolean
+		readonly samlApplicationsLimit: number | null
+	} & { readonly [x: string]: Schema.Json }
+	readonly expiresAt: string
+	readonly installedAt: string
+	readonly lastRefreshedAt: string
+	readonly graceEndsAt: string
+	readonly refusalReason?: string
+	readonly usageLimits?: {
+		readonly mau?: number | null
+		readonly productionDeployments?: number | null
+		readonly monthlyAccessTokens?: number | null
+	} & { readonly [x: string]: Schema.Json }
+	readonly usage?: {
+		readonly month: string
+		readonly mau: { readonly lastMonth: number; readonly monthToDate: number } & { readonly [x: string]: Schema.Json }
+		readonly monthlyAccessTokens: { readonly lastMonth: number; readonly monthToDate: number } & { readonly [x: string]: Schema.Json }
+		readonly tenants: number
+	} & { readonly [x: string]: Schema.Json }
+	readonly usageWarnings?: ReadonlyArray<
+		{ readonly metric: string; readonly limit: number; readonly value: number } & { readonly [x: string]: Schema.Json }
+	>
+	readonly usageReportingEnabled?: boolean
+} & { readonly [x: string]: Schema.Json }
+export const GetLicenseResponse = Schema.StructWithRest(
+	Schema.Struct({
+		plan: Schema.Literals(['self-hosted-pro', 'self-hosted-enterprise']),
+		env: Schema.Literals(['production', 'non-production']),
+		quota: Schema.StructWithRest(
+			Schema.Struct({
+				hideLogtoBranding: Schema.Boolean,
+				bringYourUi: Schema.Boolean,
+				idpInitiatedSso: Schema.Boolean,
+				consoleCollaboration: Schema.Boolean,
+				mandatoryMfa: Schema.Boolean,
+				hostedEmail: Schema.Boolean,
+				samlApplicationsLimit: Schema.Union([
+					Schema.Number.check(Schema.isFinite().annotate({ expected: 'a finite number' })),
+					Schema.Null,
+				]),
+			}),
+			[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+		),
+		expiresAt: Schema.String,
+		installedAt: Schema.String,
+		lastRefreshedAt: Schema.String,
+		graceEndsAt: Schema.String,
+		refusalReason: Schema.optionalKey(Schema.String),
+		usageLimits: Schema.optionalKey(
+			Schema.StructWithRest(
+				Schema.Struct({
+					mau: Schema.optionalKey(
+						Schema.Union([Schema.Number.check(Schema.isFinite().annotate({ expected: 'a finite number' })), Schema.Null])
+					),
+					productionDeployments: Schema.optionalKey(
+						Schema.Union([Schema.Number.check(Schema.isFinite().annotate({ expected: 'a finite number' })), Schema.Null])
+					),
+					monthlyAccessTokens: Schema.optionalKey(
+						Schema.Union([Schema.Number.check(Schema.isFinite().annotate({ expected: 'a finite number' })), Schema.Null])
+					),
+				}),
+				[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+			).annotate({
+				description:
+					'The advisory usage limits signed into the license key. Exceeding one only raises a usage warning and never blocks anything. An absent or `null` limit means the metric is only reported.',
+			})
+		),
+		usage: Schema.optionalKey(
+			Schema.StructWithRest(
+				Schema.Struct({
+					month: Schema.String.annotate({ format: 'regex' }).check(
+						Schema.isPattern(new RegExp('^\\d{4}-\\d{2}$', 'u')).annotate({
+							expected: 'a string matching the RegExp ^\\d{4}-\\d{2}$',
+						})
+					),
+					mau: Schema.StructWithRest(
+						Schema.Struct({
+							lastMonth: Schema.Number.check(Schema.isFinite().annotate({ expected: 'a finite number' })),
+							monthToDate: Schema.Number.check(Schema.isFinite().annotate({ expected: 'a finite number' })),
+						}),
+						[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+					),
+					monthlyAccessTokens: Schema.StructWithRest(
+						Schema.Struct({
+							lastMonth: Schema.Number.check(Schema.isFinite().annotate({ expected: 'a finite number' })),
+							monthToDate: Schema.Number.check(Schema.isFinite().annotate({ expected: 'a finite number' })),
+						}),
+						[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+					),
+					tenants: Schema.Number.check(Schema.isFinite().annotate({ expected: 'a finite number' })),
+				}),
+				[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+			).annotate({
+				description:
+					'The usage of this deployment across all tenants except the admin tenant, in UTC calendar months: the last full month and the current month so far. Absent when the usage could not be collected.',
+			})
+		),
+		usageWarnings: Schema.optionalKey(
+			Schema.Array(
+				Schema.StructWithRest(
+					Schema.Struct({
+						metric: Schema.String.check(Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })),
+						limit: Schema.Number.check(Schema.isFinite().annotate({ expected: 'a finite number' })),
+						value: Schema.Number.check(Schema.isFinite().annotate({ expected: 'a finite number' })),
+					}),
+					[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+				)
+			).annotate({
+				description:
+					'The usage metrics above their limits. MAU and access tokens are evaluated locally from the larger of the last full month and the month to date, so they also work offline and with usage reporting disabled. Notices returned by the license service with the last refresh, such as too many production deployments, are included for the other metrics.',
+			})
+		),
+		usageReportingEnabled: Schema.optionalKey(
+			Schema.Boolean.annotate({
+				description:
+					'Whether the license refresh sends the usage of this deployment to Logto. Read-only: set the `SELF_HOSTED_LICENSE_USAGE_REPORTING_DISABLED` environment variable on every instance to disable it.',
+			})
+		),
+	}),
+	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+)
+
+export type InstallLicensePayload = { readonly license: string } & { readonly [x: string]: Schema.Json }
+export const InstallLicensePayload = Schema.StructWithRest(
+	Schema.Struct({
+		license: Schema.String.annotate({ description: 'The license key to install, as issued by Logto Cloud.' }).check(
+			Schema.isMinLength(1).annotate({ expected: 'a value with a length of at least 1' })
+		),
+	}),
+	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+)
+
+export type GetLicenseUsageStatementResponse = {
+	readonly months: ReadonlyArray<
+		{ readonly month: string; readonly mau: number; readonly monthlyAccessTokens: number } & { readonly [x: string]: Schema.Json }
+	>
+} & { readonly [x: string]: Schema.Json }
+export const GetLicenseUsageStatementResponse = Schema.StructWithRest(
+	Schema.Struct({
+		months: Schema.Array(
+			Schema.StructWithRest(
+				Schema.Struct({
+					month: Schema.String.annotate({ format: 'regex' }).check(
+						Schema.isPattern(new RegExp('^\\d{4}-\\d{2}$', 'u')).annotate({
+							expected: 'a string matching the RegExp ^\\d{4}-\\d{2}$',
+						})
+					),
+					mau: Schema.Number.check(Schema.isFinite().annotate({ expected: 'a finite number' })),
+					monthlyAccessTokens: Schema.Number.check(Schema.isFinite().annotate({ expected: 'a finite number' })),
+				}),
+				[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+			)
+		),
+	}),
+	[Schema.Record(Schema.String, Schema.Json.annotate({ expected: 'JSON value' }))]
+)

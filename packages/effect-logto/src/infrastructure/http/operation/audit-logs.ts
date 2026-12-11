@@ -6,7 +6,7 @@ import * as HttpClientRequest from 'effect/http/HttpClientRequest'
 import * as HttpClientResponse from 'effect/http/HttpClientResponse'
 
 import type { AuditLogsOperations } from '../../../application/operation/audit-logs.ts'
-import { GetResponse, ListResponse } from '../../../domain/schema/audit-logs.ts'
+import { DeleteResponse, GetResponse, ListResponse } from '../../../domain/schema/audit-logs.ts'
 import type { Transport } from '../transport.ts'
 
 export const makeAuditLogs = ({
@@ -24,12 +24,24 @@ export const makeAuditLogs = ({
 				applicationId: options?.params?.['applicationId'] as any,
 				logKey: options?.params?.['logKey'] as any,
 				enableCap: options?.params?.['enableCap'] as any,
+				pagination: options?.params?.['pagination'] as any,
+				cursor: options?.params?.['cursor'] as any,
+				limit: options?.params?.['limit'] as any,
 				start_time: options?.params?.['start_time'] as any,
 				end_time: options?.params?.['end_time'] as any,
 				page: options?.params?.['page'] as any,
 				page_size: options?.params?.['page_size'] as any,
 			}),
 			withResponse(options?.config)(HttpClientResponse.matchStatus({ '2xx': decodeSuccess(ListResponse), orElse: unexpectedStatus }))
+		),
+	delete: options =>
+		HttpClientRequest.delete('/api/logs').pipe(
+			HttpClientRequest.setUrlParams({
+				end_time: options.params['end_time'] as any,
+				start_time: options.params['start_time'] as any,
+				limit: options.params['limit'] as any,
+			}),
+			withResponse(options.config)(HttpClientResponse.matchStatus({ '2xx': decodeSuccess(DeleteResponse), orElse: unexpectedStatus }))
 		),
 	get: (id, options) =>
 		__makePathRequest(HttpClientRequest.get, [id], () => '/api/logs/' + __encodePathParam(id) + '').pipe(

@@ -1045,8 +1045,14 @@ export const CreateTestPayload = Schema.StructWithRest(
 				description: 'Email address to send test message to. If phone is set, this will be ignored.',
 				format: 'regex',
 			}).check(
-				Schema.isPattern(new RegExp('^\\S+@\\S+\\.\\S+$', 'u')).annotate({
-					expected: 'a string matching the RegExp ^\\S+@\\S+\\.\\S+$',
+				Schema.isPattern(
+					new RegExp(
+						'^[^\\s\\p{Cc}"(),:;<>@[\\\\\\]]+@[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+(?:\\.[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+)+$',
+						'u'
+					)
+				).annotate({
+					expected:
+						'a string matching the RegExp ^[^\\s\\p{Cc}"(),:;<>@[\\\\\\]]+@[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+(?:\\.[^\\s\\p{Cc}"(),.:;<>@[\\\\\\]]+)+$',
 				})
 			)
 		),

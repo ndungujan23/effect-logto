@@ -80,7 +80,7 @@ export interface OrganizationsOperations {
 		options: { readonly config?: Config | undefined } | undefined
 	) => Effect.Effect<WithOptionalResponse<void, Config>, LogtoError>
 	/**
-	 * Update organization details by ID with the given data.
+	 * Update organization details by ID with the given data. This includes organization security settings such as `isMfaRequired` and `isTrustedDeviceAllowed`, which control MFA and trusted device requirements for organization members.
 	 */
 	readonly update: <Config extends OperationConfig>(
 		id: string,

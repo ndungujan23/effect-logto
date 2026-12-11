@@ -5,6 +5,8 @@ import type * as Effect from 'effect/Effect'
 
 import type { LogtoError, OperationConfig, WithOptionalResponse } from '../config.ts'
 import type {
+	AbortInteractionPayload,
+	AbortInteractionResponse,
 	AddUserProfilePayload,
 	BindMfaVerificationPayload,
 	BindPasskeyPayload,
@@ -27,6 +29,7 @@ import type {
 	CreateWebAuthnAuthenticationVerificationResponse,
 	CreateWebAuthnRegistrationVerificationResponse,
 	GenerateBackupCodesResponse,
+	GetDirectSignInResponse,
 	GetEnabledSsoConnectorsParams,
 	GetEnabledSsoConnectorsResponse,
 	GetInteractionResponse,
@@ -66,14 +69,14 @@ import type {
  */
 export interface ExperienceOperations {
 	/**
-	 * Init a new experience interaction with the given interaction type. Any existing interaction data will be cleared. When the login prompt carries a step-up authentication context (an authenticated session that does not satisfy the requested `acr_values`), the interaction pins the session subject; if the pinned user has no method that can reach the selected authentication context class, the interaction is finished with `unmet_authentication_requirements` and a redirect URL is returned instead.
+	 * Init a new experience interaction with the given interaction type. Any existing interaction data will be cleared. When the login prompt carries a step-up authentication context (an authenticated session that does not satisfy the requested `acr_values`), the interaction pins the session subject. If the session already satisfies the class the step-up pursues and the request forces no fresh authentication, the interaction is finished with the session's context untouched and a redirect URL is returned. If the pinned user has no method that can reach that class, the interaction is finished with `unmet_authentication_requirements` and a redirect URL is returned instead.
 	 */
 	readonly initInteraction: <Config extends OperationConfig>(options: {
 		readonly payload: InitInteractionPayload
 		readonly config?: Config | undefined
 	}) => Effect.Effect<WithOptionalResponse<InitInteractionResponse | void, Config>, LogtoError>
 	/**
-	 * Update the current experience interaction event to the given event type. This API is used to switch the interaction event between `SignIn` and `Register`, while keeping all the verification records data.
+	 * Update the current experience interaction event to the given event type. This API is used to switch the interaction event between `SignIn` and `Register`. The verification records are kept, but any user already identified in this interaction is discarded, along with everything staged against that identification: the pending profile data, any MFA factor bound in this interaction, and the trusted-device opt-in. Identify the user again before submitting. A verification record answers only for the account it was made against, so it cannot identify a different user after the switch.
 	 */
 	readonly updateInteractionEvent: <Config extends OperationConfig>(options: {
 		readonly payload: UpdateInteractionEventPayload
@@ -87,11 +90,24 @@ export interface ExperienceOperations {
 		readonly config?: Config | undefined
 	}) => Effect.Effect<WithOptionalResponse<void, Config>, LogtoError>
 	/**
-	 * Submit the current interaction. <br/>- Submit the verified user identity to the OIDC provider for further authentication (SignIn and Register). <br/>- Update the user's profile data if any (SignIn and Register). <br/>- Reset the password and clear all the interaction records (ForgotPassword).
+	 * Submit the current interaction. <br/>- Submit the verified user identity to the OIDC provider for further authentication (SignIn and Register). <br/>- Update the user's profile data if any (SignIn and Register). <br/>- Reset the password and clear all the interaction records (ForgotPassword). <br/>- Complete a step-up interaction: the interaction must have reached the authentication context class the authorization request selected, and only the methods it established are written to the account, with no sign-in side effect.
 	 */
 	readonly submitInteraction: <Config extends OperationConfig>(
 		options: { readonly config?: Config | undefined } | undefined
 	) => Effect.Effect<WithOptionalResponse<SubmitInteractionResponse, Config>, LogtoError>
+	/**
+	 * Finish the current interaction with an `access_denied` OAuth error and return the URL that resumes the OIDC flow. Following it redirects the user agent back to the client's redirect URI with the error, preserving the authorization request's `state` and `iss`. The endpoint works at any interaction step, including consent, and is intended for flows where the client application owns the user-facing UI, so an abort surfaces there instead of on the hosted experience.
+	 */
+	readonly abortInteraction: <Config extends OperationConfig>(options: {
+		readonly payload: AbortInteractionPayload
+		readonly config?: Config | undefined
+	}) => Effect.Effect<WithOptionalResponse<AbortInteractionResponse, Config>, LogtoError>
+	/**
+	 * Return the `direct_sign_in` value carried by the current interaction's authorization request, or an empty object when the interaction did not start from direct sign-in. The value is read from the interaction's OIDC parameters, so it is scoped to this interaction and remains available even before the experience interaction is initialized. Used by the hosted experience to return a failed direct sign-in to the client application instead of falling back to the hosted sign-in page.
+	 */
+	readonly getDirectSignIn: <Config extends OperationConfig>(
+		options: { readonly config?: Config | undefined } | undefined
+	) => Effect.Effect<WithOptionalResponse<GetDirectSignInResponse, Config>, LogtoError>
 	/**
 	 * Get the public interaction data. When the interaction was created from a login prompt that carries requested `acr_values`, the response includes the `authenticationContext` with the methods that can still contribute to the selected class, evaluated on every read.
 	 */
@@ -99,21 +115,21 @@ export interface ExperienceOperations {
 		options: { readonly config?: Config | undefined } | undefined
 	) => Effect.Effect<WithOptionalResponse<GetInteractionResponse, Config>, LogtoError>
 	/**
-	 * Create and verify a new Password verification record. The verification record can only be created if the provided user credentials are correct. If the password has expired under the password expiration policy, the request is rejected with `password.expired` and the user must reset their password before continuing.
+	 * Create and verify a new Password verification record. The verification record can only be created if the provided user credentials are correct. Once the interaction already carries a subject (the subject pinned by a step-up authentication, or an identified user), `identifier` may be omitted: the password is then verified against that user's credential, the subject is read from the interaction storage, and the request never carries a raw identifier. If the password has expired under the password expiration policy, the request is rejected with `password.expired` and the user must reset their password before continuing.
 	 */
 	readonly createPasswordVerification: <Config extends OperationConfig>(options: {
 		readonly payload: CreatePasswordVerificationPayload
 		readonly config?: Config | undefined
 	}) => Effect.Effect<WithOptionalResponse<CreatePasswordVerificationResponse, Config>, LogtoError>
 	/**
-	 * Create a new `CodeVerification` record and sends the code to the specified identifier. The code verification can be used to verify the given identifier.
+	 * Create a new `CodeVerification` record and sends the code to the specified identifier. The code verification can be used to verify the given identifier. Once the interaction already carries a subject (the subject pinned by a step-up authentication, or an identified user), the identifier may carry only its `type`: the code is then sent to that user's primary email or phone with the `SignIn` template by default, the subject is read from the interaction storage, and the request never carries a raw identifier. This variant is only accepted with the `SignIn` interaction event.
 	 */
 	readonly createAndSendVerificationCode: <Config extends OperationConfig>(options: {
 		readonly payload: CreateAndSendVerificationCodePayload
 		readonly config?: Config | undefined
 	}) => Effect.Effect<WithOptionalResponse<CreateAndSendVerificationCodeResponse, Config>, LogtoError>
 	/**
-	 * Verify the provided verification code against the user's identifier. If successful, the verification record will be marked as verified.
+	 * Verify the provided verification code against the user's identifier. If successful, the verification record will be marked as verified. For a code sent to the subject the interaction carries (an identifier with only its `type`), the identifier likewise carries only its `type`: the code is verified against the identifier the record was sent to, and the request never carries a raw identifier.
 	 */
 	readonly verifyVerificationCodeVerification: <Config extends OperationConfig>(options: {
 		readonly payload: VerifyVerificationCodeVerificationPayload
@@ -269,7 +285,7 @@ export interface ExperienceOperations {
 		options: { readonly config?: Config | undefined } | undefined
 	) => Effect.Effect<WithOptionalResponse<void, Config>, LogtoError>
 	/**
-	 * Skip MFA verification binding flow. If the MFA is enabled in the sign-in experience settings and marked as `UserControlled`, the user can skip the MFA verification binding flow by calling this API.
+	 * Skip MFA verification binding flow. If MFA is enabled in the sign-in experience settings and can be skipped, the user can skip the MFA verification binding flow by calling this API.
 	 */
 	readonly skipMfaBindingFlow: <Config extends OperationConfig>(
 		options: { readonly config?: Config | undefined } | undefined

@@ -8,6 +8,9 @@ import type {
 	AddMfaVerificationPayload,
 	AddUserIdentitiesPayload,
 	CreateOrReplaceTotpMfaVerificationPayload,
+	CreatePersonalAccessTokenPayload,
+	CreatePersonalAccessTokenResponse,
+	DeletePersonalAccessTokenPayload,
 	DeleteSessionByIdParams,
 	GetEnterpriseSsoIdentityAccessTokenResponse,
 	GetGrantsParams,
@@ -19,6 +22,7 @@ import type {
 	GetSessionsResponse,
 	GetSocialIdentityAccessTokenResponse,
 	GetTrustedDevicesResponse,
+	ListPersonalAccessTokensResponse,
 	ReplaceIdentityPayload,
 	UpdateLogtoConfigPayload,
 	UpdateLogtoConfigResponse,
@@ -28,6 +32,8 @@ import type {
 	UpdateOtherProfilePayload,
 	UpdateOtherProfileResponse,
 	UpdatePasswordPayload,
+	UpdatePersonalAccessTokenNamePayload,
+	UpdatePersonalAccessTokenNameResponse,
 	UpdatePrimaryEmailPayload,
 	UpdatePrimaryPhonePayload,
 	UpdateProfilePayload,
@@ -70,13 +76,13 @@ export interface MyAccountOperations {
 		readonly config?: Config | undefined
 	}) => Effect.Effect<WithOptionalResponse<void, Config>, LogtoError>
 	/**
-	 * Get MFA settings for the user. This endpoint requires the Identities scope. Returns current MFA configuration preferences.
+	 * Get MFA settings for the user. This endpoint requires the Identities scope. Returns whether the user has enabled MFA and whether MFA verification is skipped at sign-in. `enabled` is omitted for users who predate the flag, which is treated as enabled when the user has usable factors.
 	 */
 	readonly getMfaSettings: <Config extends OperationConfig>(
 		options: { readonly config?: Config | undefined } | undefined
 	) => Effect.Effect<WithOptionalResponse<GetMfaSettingsResponse, Config>, LogtoError>
 	/**
-	 * Update MFA settings for the user. This endpoint requires identity verification and the Identities scope. Controls whether MFA verification is required during sign-in when the user has MFA configured.
+	 * Update MFA settings for the user. This endpoint requires identity verification and the Identities scope. Controls whether MFA verification is required during sign-in when the user has MFA configured. Set `enabled` to `true` when turning verification on so an explicit MFA disablement no longer overrides the preference; omit it to keep the stored value.
 	 */
 	readonly updateMfaSettings: <Config extends OperationConfig>(options: {
 		readonly payload: UpdateMfaSettingsPayload
@@ -177,7 +183,7 @@ export interface MyAccountOperations {
 		options: { readonly config?: Config | undefined } | undefined
 	) => Effect.Effect<WithOptionalResponse<GetMfaVerificationsResponse, Config>, LogtoError>
 	/**
-	 * Add a MFA verification to the user, a logto-verification-id in header is required for checking sensitive permissions.
+	 * Add a MFA verification to the user, a logto-verification-id in header is required for checking sensitive permissions. Adding a backup code factor replaces any exhausted backup code record.
 	 */
 	readonly addMfaVerification: <Config extends OperationConfig>(options: {
 		readonly payload: AddMfaVerificationPayload
@@ -248,6 +254,33 @@ export interface MyAccountOperations {
 		trustedDeviceId: string,
 		options: { readonly config?: Config | undefined } | undefined
 	) => Effect.Effect<WithOptionalResponse<void, Config>, LogtoError>
+	/**
+	 * List all personal access tokens of the signed-in user, including expired ones, sorted by creation time in descending order. The token secret values are never returned. The personal-access-tokens scope is required.
+	 */
+	readonly listPersonalAccessTokens: <Config extends OperationConfig>(
+		options: { readonly config?: Config | undefined } | undefined
+	) => Effect.Effect<WithOptionalResponse<ListPersonalAccessTokensResponse, Config>, LogtoError>
+	/**
+	 * Create a personal access token for the signed-in user. A logto-verification-id in header and the personal-access-tokens scope are required. The token secret value is returned only in this response. The expiration time is required, must be in the future, and must be at most 365 days from now. A user can have at most 20 unexpired personal access tokens.
+	 */
+	readonly createPersonalAccessToken: <Config extends OperationConfig>(options: {
+		readonly payload: CreatePersonalAccessTokenPayload
+		readonly config?: Config | undefined
+	}) => Effect.Effect<WithOptionalResponse<CreatePersonalAccessTokenResponse, Config>, LogtoError>
+	/**
+	 * Rename a personal access token of the signed-in user. A logto-verification-id in header and the personal-access-tokens scope are required.
+	 */
+	readonly updatePersonalAccessTokenName: <Config extends OperationConfig>(options: {
+		readonly payload: UpdatePersonalAccessTokenNamePayload
+		readonly config?: Config | undefined
+	}) => Effect.Effect<WithOptionalResponse<UpdatePersonalAccessTokenNameResponse, Config>, LogtoError>
+	/**
+	 * Delete a personal access token of the signed-in user by name. A logto-verification-id in header and the personal-access-tokens scope are required.
+	 */
+	readonly deletePersonalAccessToken: <Config extends OperationConfig>(options: {
+		readonly payload: DeletePersonalAccessTokenPayload
+		readonly config?: Config | undefined
+	}) => Effect.Effect<WithOptionalResponse<void, Config>, LogtoError>
 	/**
 	 * Retrieve all active application grants for the user. A logto-verification-id in header is required for checking grant details.
 	 */

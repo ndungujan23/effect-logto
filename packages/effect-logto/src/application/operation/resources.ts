@@ -27,7 +27,7 @@ import type {
  */
 export interface ResourcesOperations {
 	/**
-	 * Get API resources in the current tenant with pagination.
+	 * Get API resources in the current tenant with optional search, filters, and pagination.
 	 */
 	readonly list: <Config extends OperationConfig>(
 		options: { readonly params?: ListParams | undefined; readonly config?: Config | undefined } | undefined

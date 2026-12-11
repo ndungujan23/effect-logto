@@ -30,9 +30,13 @@ export const makeResources = ({
 		HttpClientRequest.get('/api/resources').pipe(
 			HttpClientRequest.setUrlParams({
 				includeScopes: options?.params?.['includeScopes'] as any,
+				excludeManagementApis: options?.params?.['excludeManagementApis'] as any,
+				hasScopes: options?.params?.['hasScopes'] as any,
+				excludeRoleId: options?.params?.['excludeRoleId'] as any,
 				page: options?.params?.['page'] as any,
 				page_size: options?.params?.['page_size'] as any,
 			}),
+			HttpClientRequest.appendUrlParams(searchParams(options?.params?.['search_params'])),
 			withResponse(options?.config)(HttpClientResponse.matchStatus({ '2xx': decodeSuccess(ListResponse), orElse: unexpectedStatus }))
 		),
 	create: options =>

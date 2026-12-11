@@ -21,7 +21,7 @@ import type {
  */
 export interface DomainsOperations {
 	/**
-	 * Get all of your custom domains.
+	 * Get all of your custom domains. Calling this endpoint triggers outbound domain-status synchronization with the remote DNS/edge provider for each domain, so avoid high-frequency polling.
 	 */
 	readonly list: <Config extends OperationConfig>(
 		options: { readonly config?: Config | undefined } | undefined
@@ -34,7 +34,7 @@ export interface DomainsOperations {
 		readonly config?: Config | undefined
 	}) => Effect.Effect<WithOptionalResponse<CreateResponse, Config>, LogtoError>
 	/**
-	 * Get domain details by ID, by calling this API, the domain status will be synced from remote provider.
+	 * Get domain details by ID. Calling this endpoint triggers outbound domain-status synchronization with the remote DNS/edge provider, so avoid high-frequency polling.
 	 */
 	readonly get: <Config extends OperationConfig>(
 		id: string,

@@ -39,6 +39,7 @@ export type ListUserConsentScopesResponse = {
 		| 'urn:logto:scope:organization_roles'
 		| 'urn:logto:scope:sessions'
 		| 'urn:logto:scope:trusted_devices'
+		| 'urn:logto:scope:personal_access_tokens'
 	>
 } & { readonly [x: string]: Schema.Json }
 export const ListUserConsentScopesResponse = Schema.StructWithRest(
@@ -139,6 +140,7 @@ export const ListUserConsentScopesResponse = Schema.StructWithRest(
 				'urn:logto:scope:organization_roles',
 				'urn:logto:scope:sessions',
 				'urn:logto:scope:trusted_devices',
+				'urn:logto:scope:personal_access_tokens',
 			])
 		),
 	}),
@@ -161,6 +163,7 @@ export type AssignUserConsentScopesPayload = {
 		| 'urn:logto:scope:organization_roles'
 		| 'urn:logto:scope:sessions'
 		| 'urn:logto:scope:trusted_devices'
+		| 'urn:logto:scope:personal_access_tokens'
 	>
 } & { readonly [x: string]: Schema.Json }
 export const AssignUserConsentScopesPayload = Schema.StructWithRest(
@@ -182,6 +185,7 @@ export const AssignUserConsentScopesPayload = Schema.StructWithRest(
 					'urn:logto:scope:organization_roles',
 					'urn:logto:scope:sessions',
 					'urn:logto:scope:trusted_devices',
+					'urn:logto:scope:personal_access_tokens',
 				])
 			)
 		),

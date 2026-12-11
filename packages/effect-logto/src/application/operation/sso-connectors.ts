@@ -24,7 +24,7 @@ import type {
  */
 export interface SsoConnectorsOperations {
 	/**
-	 * Get SSO connectors with pagination. In addition to the raw SSO connector data, a copy of fetched or parsed IdP configs and a copy of connector provider's data will be attached.
+	 * Get SSO connectors with pagination. In addition to the raw SSO connector data, a copy of fetched or parsed IdP configs and a copy of connector provider's data will be attached. Because this triggers live outbound IdP metadata fetches, avoid high-frequency polling.
 	 */
 	readonly list: <Config extends OperationConfig>(
 		options: { readonly params?: ListParams | undefined; readonly config?: Config | undefined } | undefined
@@ -37,7 +37,7 @@ export interface SsoConnectorsOperations {
 		readonly config?: Config | undefined
 	}) => Effect.Effect<WithOptionalResponse<CreateResponse, Config>, LogtoError>
 	/**
-	 * Get SSO connector data by ID. In addition to the raw SSO connector data, a copy of fetched or parsed IdP configs and a copy of connector provider's data will be attached.
+	 * Get SSO connector data by ID. In addition to the raw SSO connector data, a copy of fetched or parsed IdP configs and a copy of connector provider's data will be attached. Because this triggers live outbound IdP metadata fetches, avoid high-frequency polling.
 	 */
 	readonly get: <Config extends OperationConfig>(
 		id: string,
